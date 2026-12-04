@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Second Atelier — The Studio</title>
+<meta name="description" content="Second Atelier: pre-owned pieces chosen with a designer's eye, and the studio of specialist AI agents and automation behind it.">
+<meta name="theme-color" content="#FAF7F2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;1,6..96,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%232B211C'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='18' fill='%23FAF7F2' text-anchor='middle'%3ESA%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --ivory: #FAF7F2; --white: #FFFFFF; --stone: #EDE7DE; --greige: #D9D1C5;
+    --espresso: #2B211C; --taupe: #6B6259;
+    --orange: #EE6A2C; --burnt: #A63E14; --blue: #234A8C; --emerald: #0F5C45;
+    --serif: "Bodoni Moda", "Didot", Georgia, serif;
+    --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --max: 1240px; --gutter: 20px; --section: 80px;
+  }
+  @media (min-width: 900px) { :root { --gutter: 48px; --section: 128px; } }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+  body { margin: 0; background: var(--ivory); color: var(--espresso); font: 400 16px/1.65 var(--sans); -webkit-font-smoothing: antialiased; }
+  @media (min-width: 900px) { body { font-size: 17px; } }
+  a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  a:hover { color: var(--blue); }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 var(--gutter); }
+  .skip { position: absolute; left: -9999px; }
+  .skip:focus { left: 16px; top: 16px; background: var(--espresso); color: var(--ivory); padding: 12px 16px; z-index: 10; }
+
+  /* Type */
+  h1, h2 { font-family: var(--serif); font-weight: 500; letter-spacing: -0.01em; line-height: 1.08; margin: 0; }
+  h1 { font-size: clamp(38px, 7vw, 76px); }
+  h2 { font-size: clamp(28px, 4.4vw, 48px); max-width: 18ch; }
+  h3 { font: 600 16px/1.35 var(--sans); margin: 0; }
+  .label { font: 500 11px/1.4 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--taupe); }
+  @media (min-width: 900px) { .label { font-size: 12px; } }
+  .lede { font-size: 18px; max-width: 58ch; color: var(--espresso); }
+  @media (min-width: 900px) { .lede { font-size: 20px; } }
+  .muted { color: var(--taupe); }
+  .italic { font-family: var(--serif); font-style: italic; font-weight: 400; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* Header */
+  header.top { position: sticky; top: 0; z-index: 5; background: rgba(250,247,242,0.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--greige); }
+  header.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 24px; }
+  .logo { font-family: var(--serif); font-size: 22px; text-decoration: none; letter-spacing: 0.01em; white-space: nowrap; }
+  .logo span { color: var(--taupe); font-family: var(--sans); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; margin-left: 10px; }
+  nav ul { display: none; list-style: none; margin: 0; padding: 0; gap: 28px; }
+  nav a { font: 500 12px var(--sans); letter-spacing: 0.12em; text-transform: uppercase; text-decoration: none; }
+  @media (min-width: 980px) { nav ul { display: flex; } }
+
+  /* Sections */
+  section { padding: var(--section) 0; border-top: 1px solid var(--greige); }
+  section.alt { background: var(--stone); }
+  .section-head { display: grid; gap: 20px; margin-bottom: 56px; }
+  @media (min-width: 900px) { .section-head { grid-template-columns: 1fr 1fr; align-items: end; gap: 64px; } }
+  .rule-label { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+  .rule-label::after { content: ""; flex: 1; height: 1px; background: var(--greige); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--orange); flex: none; }
+
+  /* Hero */
+  .hero { padding: 72px 0 var(--section); border-top: 0; }
+  @media (min-width: 900px) { .hero { padding-top: 120px; } }
+  .hero-grid { display: grid; gap: 48px; }
+  @media (min-width: 980px) { .hero-grid { grid-template-columns: 1.35fr 1fr; gap: 80px; align-items: end; } }
+  .hero h1 em { font-style: italic; font-weight: 400; }
+  .hero h1 .pop { color: var(--burnt); }
+  .hero .lede { margin: 28px 0 40px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 28px; font: 500 12px var(--sans); letter-spacing: 0.12em; text-transform: uppercase; text-decoration: none; border: 1px solid var(--espresso); transition: background .2s, color .2s, border-color .2s; }
+  .btn.primary { background: var(--espresso); color: var(--ivory); }
+  .btn.primary:hover { background: var(--blue); border-color: var(--blue); color: var(--white); }
+  .btn.secondary:hover { color: var(--blue); border-color: var(--blue); }
+  .hero-card { background: var(--white); padding: 32px; border: 1px solid var(--greige); }
+  .hero-card .label { margin-bottom: 20px; display: block; }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 24px; margin: 0; }
+  .facts div { border-top: 1px solid var(--greige); padding-top: 14px; }
+  .facts dt { font: 500 11px/1.4 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--taupe); }
+  .facts dd { margin: 6px 0 0; font-family: var(--serif); font-size: 40px; line-height: 1; }
+  .facts dd small { font: 400 13px var(--sans); color: var(--taupe); display: block; margin-top: 8px; line-height: 1.4; }
+
+  /* Pillars */
+  .pillars { display: grid; gap: 1px; background: var(--greige); border: 1px solid var(--greige); }
+  @media (min-width: 900px) { .pillars { grid-template-columns: repeat(3, 1fr); } }
+  .pillar { background: var(--ivory); padding: 36px 32px 40px; }
+  .pillar .n { font-family: var(--serif); font-style: italic; font-size: 28px; color: var(--taupe); }
+  .pillar h3 { font-family: var(--serif); font-weight: 500; font-size: 26px; margin: 18px 0 12px; }
+  .pillar p { margin: 0; color: var(--espresso); }
+  .quote { margin: 64px 0 0; max-width: 34ch; font-family: var(--serif); font-style: italic; font-size: clamp(22px, 2.6vw, 30px); line-height: 1.35; }
+  .quote::before { content: ""; display: block; width: 40px; height: 2px; background: var(--emerald); margin-bottom: 20px; }
+
+  /* Team */
+  .team-groups { display: grid; gap: 56px; }
+  .group-title { display: flex; align-items: baseline; gap: 14px; margin-bottom: 20px; }
+  .group-title h3 { font-family: var(--serif); font-weight: 500; font-size: 24px; }
+  .cards { display: grid; gap: 1px; background: var(--greige); border: 1px solid var(--greige); }
+  @media (min-width: 700px) { .cards { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1100px) { .cards { grid-template-columns: repeat(3, 1fr); } }
+  .agent { background: var(--white); padding: 28px; display: flex; flex-direction: column; gap: 12px; }
+  .agent header { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+  .agent h4 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 23px; line-height: 1.15; }
+  .agent code { font: 500 12px/1.4 ui-monospace, "SF Mono", Menlo, monospace; color: var(--taupe); }
+  .agent p { margin: 0; }
+  .agent .ask { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--greige); font-size: 14px; }
+  .agent .ask span { display: block; font: 500 11px var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--emerald); margin-bottom: 4px; }
+  .tag { display: inline-block; font: 600 10px/1 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; padding: 7px 9px; white-space: nowrap; }
+  .tag.build { background: var(--orange); color: var(--espresso); }
+  .tag.advise { background: var(--stone); color: var(--espresso); }
+  .tag.ok { background: var(--emerald); color: var(--white); }
+  .tag.todo { border: 1px solid var(--taupe); color: var(--taupe); padding: 6px 8px; }
+  .delivered { font-size: 14px; color: var(--taupe); }
+  .delivered b { color: var(--emerald); font-weight: 500; }
+
+  /* System */
+  .flow { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; background: var(--greige); border: 1px solid var(--greige); counter-reset: step; }
+  @media (min-width: 900px) { .flow { grid-template-columns: repeat(4, 1fr); } }
+  .flow li { background: var(--ivory); padding: 28px 24px 32px; counter-increment: step; display: flex; flex-direction: column; gap: 10px; }
+  .flow li::before { content: counter(step, decimal-leading-zero); font-family: var(--serif); font-style: italic; font-size: 30px; color: var(--taupe); }
+  .flow li.you { background: var(--white); }
+  .flow li.you::before { color: var(--burnt); }
+  .flow h3 { font-size: 17px; }
+  .flow p { margin: 0; font-size: 15px; }
+  .flow .tag { align-self: start; margin-top: auto; }
+  .proof { margin-top: 56px; display: grid; gap: 24px; }
+  @media (min-width: 900px) { .proof { grid-template-columns: repeat(4, 1fr); gap: 32px; } }
+  .proof div { border-top: 2px solid var(--espresso); padding-top: 16px; }
+  .proof b { display: block; font-family: var(--serif); font-weight: 500; font-size: 44px; line-height: 1; margin-bottom: 10px; }
+  .proof p { margin: 0; font-size: 15px; }
+
+  /* Numbers */
+  .numbers-grid { display: grid; gap: 48px; }
+  @media (min-width: 1000px) { .numbers-grid { grid-template-columns: 1fr 1.25fr; gap: 64px; } }
+  .example { background: var(--white); border: 1px solid var(--greige); padding: 32px; }
+  .example h3 { font-family: var(--serif); font-weight: 500; font-size: 26px; margin: 10px 0 20px; }
+  .ledger { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .ledger td { padding: 11px 0; border-bottom: 1px solid var(--greige); }
+  .ledger td:last-child { text-align: right; }
+  .ledger tr.total td { border-bottom: 0; border-top: 2px solid var(--espresso); font-weight: 600; padding-top: 14px; }
+  .ledger .neg { color: var(--taupe); }
+  .note { font-size: 13px; color: var(--taupe); margin: 16px 0 0; }
+  .calc { background: var(--white); border: 1px solid var(--greige); align-self: start; }
+  .calc-head { padding: 28px 32px 0; }
+  .calc-head h3 { font-family: var(--serif); font-weight: 500; font-size: 26px; margin: 10px 0 6px; }
+  .scen { display: grid; gap: 1px; background: var(--greige); margin-top: 24px; border-top: 1px solid var(--greige); }
+  @media (min-width: 640px) { .scen { grid-template-columns: 1fr 1fr; } }
+  .scen fieldset { margin: 0; border: 0; background: var(--white); padding: 24px 32px 28px; }
+  .scen legend { float: left; width: 100%; padding: 0; margin-bottom: 16px; font: 600 12px var(--sans); letter-spacing: 0.12em; text-transform: uppercase; }
+  .scen legend i { font-style: normal; color: var(--emerald); }
+  .field { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; margin-bottom: 14px; clear: both; }
+  .field label { font-size: 14px; }
+  .field output { font: 600 14px var(--sans); font-variant-numeric: tabular-nums; }
+  .field input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--espresso); height: 28px; margin: 0; }
+  .result { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding-top: 14px; border-top: 1px solid var(--greige); font-size: 14px; }
+  .result b { font-variant-numeric: tabular-nums; text-align: right; }
+  .result .big { font-family: var(--serif); font-size: 30px; font-weight: 500; }
+  .verdict { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; padding: 24px 32px; background: var(--espresso); color: var(--ivory); }
+  .verdict .x { font-family: var(--serif); font-size: clamp(44px, 6vw, 64px); line-height: 1; }
+  .verdict .x.hit { color: var(--orange); }
+  .verdict p { margin: 0; max-width: 34ch; font-size: 15px; }
+  .levers { margin: 40px 0 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+  .levers li { display: grid; grid-template-columns: 28px 1fr; gap: 8px; }
+  .levers li::before { content: "→"; color: var(--blue); font-weight: 600; }
+
+  /* December */
+  .timeline { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--espresso); }
+  .timeline li { position: relative; padding: 0 0 32px 32px; }
+  .timeline li::before { content: ""; position: absolute; left: -5px; top: 9px; width: 9px; height: 9px; background: var(--ivory); border: 1px solid var(--espresso); border-radius: 50%; }
+  .timeline li.key::before { background: var(--orange); border-color: var(--orange); }
+  .timeline .date { font: 600 12px var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--blue); }
+  .timeline h3 { font-family: var(--serif); font-weight: 500; font-size: 22px; margin: 4px 0 4px; }
+  .timeline p { margin: 0; color: var(--taupe); font-size: 15px; }
+  .dec-grid { display: grid; gap: 56px; }
+  @media (min-width: 980px) { .dec-grid { grid-template-columns: 1.2fr 1fr; gap: 80px; } }
+  .ranked { margin: 0; padding: 0; list-style: none; counter-reset: r; }
+  .ranked li { counter-increment: r; display: grid; grid-template-columns: 44px 1fr; padding: 16px 0; border-bottom: 1px solid var(--greige); }
+  .ranked li::before { content: counter(r); font-family: var(--serif); font-size: 26px; line-height: 1.1; color: var(--taupe); }
+  .ranked b { font-weight: 600; }
+  .ranked span { display: block; color: var(--taupe); font-size: 14px; }
+
+  /* Guardrails + roadmap */
+  .two { display: grid; gap: 56px; }
+  @media (min-width: 980px) { .two { grid-template-columns: 1fr 1fr; gap: 80px; } }
+  .checklist { list-style: none; margin: 0; padding: 0; }
+  .checklist li { padding: 16px 0 16px 34px; border-bottom: 1px solid var(--greige); position: relative; }
+  .checklist li::before { content: ""; position: absolute; left: 0; top: 21px; width: 16px; height: 16px; border: 1px solid var(--emerald); background: linear-gradient(var(--emerald), var(--emerald)) center/8px 8px no-repeat; }
+  .checklist b { display: block; font-weight: 600; }
+  .roadmap { display: grid; gap: 1px; background: var(--greige); border: 1px solid var(--greige); }
+  .roadmap div { background: var(--ivory); padding: 20px 24px; display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; align-items: start; }
+  .roadmap p { grid-column: 1 / -1; margin: 0; font-size: 14px; color: var(--taupe); }
+
+  footer { background: var(--espresso); color: var(--ivory); padding: 72px 0 48px; }
+  footer .logo { color: var(--ivory); font-size: 30px; }
+  footer p { color: #CFC6BA; font-size: 14px; max-width: 62ch; }
+  footer .fine { margin-top: 40px; padding-top: 20px; border-top: 1px solid #4A3F38; font-size: 12px; color: #B9AFA3; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#top">Second Atelier<span>The Studio</span></a>
+    <nav aria-label="Sections">
+      <ul>
+        <li><a href="#philosophy">Philosophy</a></li>
+        <li><a href="#team">The Team</a></li>
+        <li><a href="#system">The System</a></li>
+        <li><a href="#numbers">The Numbers</a></li>
+        <li><a href="#december">December</a></li>
+        <li><a href="#next">What's Next</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <!-- HERO -->
+  <section class="hero" id="top">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="label">Pre-owned · Curated · Fairly priced</p>
+        <h1>Chosen with a <em>designer's</em> eye.<br>Run by a <span class="pop">studio</span> that never sleeps.</h1>
+        <p class="lede">Second Atelier passes on beautiful, well-made pieces, found near and far, at fair prices. Behind the curation is a studio of eleven specialist AI agents and an automated listing system, built so the eye stays on the pieces and the busywork disappears.</p>
+        <div class="btns">
+          <a class="btn primary" href="#team">Meet the studio</a>
+          <a class="btn secondary" href="#numbers">See the numbers</a>
+        </div>
+      </div>
+      <aside class="hero-card" aria-label="Studio at a glance">
+        <span class="label">The studio at a glance</span>
+        <dl class="facts">
+          <div><dt>Specialists</dt><dd class="num">11<small>AI agents, one per role</small></dd></div>
+          <div><dt>Marketplaces</dt><dd class="num">6<small>Priced for each, from one photo set</small></dd></div>
+          <div><dt>Your hands-on steps</dt><dd class="num">2<small>Take the photos. Ship the sale.</small></dd></div>
+          <div><dt>Automated checks</dt><dd class="num">26<small>All passing</small></dd></div>
+        </dl>
+      </aside>
+    </div>
+  </section>
+
+  <!-- PHILOSOPHY -->
+  <section id="philosophy" class="alt">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <div class="rule-label"><span class="label">01 — Philosophy</span></div>
+          <h2>The luxury is the eye, not the markup.</h2>
+        </div>
+        <p class="lede">Years in design teach you to see what most people miss: the weight of a fabric, a seam finished by hand, a shape that still looks right decades later. The best pieces are often already out there, in small consignment and thrift shops close to home and in the cities we travel through.</p>
+      </div>
+      <div class="pillars">
+        <article class="pillar">
+          <span class="n">i.</span>
+          <h3>A designer's eye</h3>
+          <p>Every piece is chosen for cut, material and making. A good wool coat is given the same consideration as a designer bag.</p>
+        </article>
+        <article class="pillar">
+          <span class="n">ii.</span>
+          <h3>Giving back, quietly</h3>
+          <p>Every piece here is pre-owned. Buying pre-owned means nothing new had to be made for you. We keep well-made things in circulation instead of adding more to the world.</p>
+        </article>
+        <article class="pillar">
+          <span class="n">iii.</span>
+          <h3>Fair, always</h3>
+          <p>Better made than most things sold new, at a fraction of the price. Prices are set just under the going rate, so pieces move on to people who will wear them.</p>
+        </article>
+      </div>
+      <p class="quote">"Beautiful things, kept in circulation."</p>
+    </div>
+  </section>
+
+  <!-- TEAM -->
+  <section id="team">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <div class="rule-label"><span class="label">02 — The Team</span></div>
+          <h2>Eleven specialists. One studio.</h2>
+        </div>
+        <p class="lede">Each agent is a specialist with its own brief, tools and limits. Advisors research and write. Builders can change the system. All of them are told to be honest when unsure and to push back on risky ideas.</p>
+      </div>
+
+      <div class="team-groups">
+        <div>
+          <div class="group-title"><span class="dot" aria-hidden="true"></span><h3>Strategy &amp; Craft</h3></div>
+          <div class="cards">
+            <article class="agent">
+              <header><h4>Reseller Domain Expert</h4><span class="tag advise">Advisor</span></header>
+              <code>reseller-domain-expert</code>
+              <p>A veteran multi-platform reseller. Fees, buyer types, sourcing, what sells where, and what gets accounts restricted.</p>
+              <p class="ask"><span>Ask it</span>"Compare current fees and rules on every platform I use."</p>
+            </article>
+            <article class="agent">
+              <header><h4>Product Manager</h4><span class="tag advise">Advisor</span></header>
+              <code>product-manager</code>
+              <p>Turns ideas into specs and priorities. Maps the workflow and decides what to build next, and what not to.</p>
+              <p class="delivered"><b>Delivered:</b> December 2026 selling-priorities plan</p>
+              <p class="ask"><span>Ask it</span>"Write the spec for the gift line and priority ranking."</p>
+            </article>
+            <article class="agent">
+              <header><h4>UX &amp; Brand Designer</h4><span class="tag advise">Advisor</span></header>
+              <code>ux-designer</code>
+              <p>Brand, palette, type, page layouts and voice. Designs the fastest path from item in hand to item listed everywhere.</p>
+              <p class="delivered"><b>Delivered:</b> Second Atelier design direction, this page's look</p>
+              <p class="ask"><span>Ask it</span>"Design the phone screen for adding a new item."</p>
+            </article>
+          </div>
+        </div>
+
+        <div>
+          <div class="group-title"><span class="dot" aria-hidden="true" style="background:var(--blue)"></span><h3>Build &amp; Operate</h3></div>
+          <div class="cards">
+            <article class="agent">
+              <header><h4>Software Architect</h4><span class="tag build">Builder</span></header>
+              <code>software-architect</code>
+              <p>Picks the stack, designs the data model, owns security, and reviews everything the developers write.</p>
+              <p class="ask"><span>Ask it</span>"Plan the simplest storefront for this design."</p>
+            </article>
+            <article class="agent">
+              <header><h4>Backend Developer</h4><span class="tag build">Builder</span></header>
+              <code>backend-developer</code>
+              <p>Inventory, pricing logic and official marketplace integrations. Its first rule: never sell the same piece twice.</p>
+              <p class="ask"><span>Ask it</span>"Add sale detection to the inventory file."</p>
+            </article>
+            <article class="agent">
+              <header><h4>Frontend Developer</h4><span class="tag build">Builder</span></header>
+              <code>frontend-developer</code>
+              <p>Builds the screens from the designer's specs. Mobile-first, accessible, fast.</p>
+              <p class="ask"><span>Ask it</span>"Build the collection page from the design direction."</p>
+            </article>
+            <article class="agent">
+              <header><h4>QA &amp; Security Tester</h4><span class="tag build">Builder</span></header>
+              <code>qa-tester</code>
+              <p>Hunts the costly bugs: double sales, wrong prices, lost records. Checks that secrets and private data stay private.</p>
+              <p class="ask"><span>Ask it</span>"Try to break the markdown schedule."</p>
+            </article>
+            <article class="agent">
+              <header><h4>Listing Automation Operator</h4><span class="tag build">Builder</span></header>
+              <code>listing-automation-operator</code>
+              <p>Runs the photo-to-listing system day to day. Reviews flagged items, fixes eBay errors, runs weekly markdowns.</p>
+              <p class="ask"><span>Ask it</span>"Process today's photos and tell me what needs my review."</p>
+            </article>
+          </div>
+        </div>
+
+        <div>
+          <div class="group-title"><span class="dot" aria-hidden="true" style="background:var(--emerald)"></span><h3>Guardrails &amp; Numbers</h3></div>
+          <div class="cards">
+            <article class="agent">
+              <header><h4>Legal &amp; Compliance</h4><span class="tag advise">Advisor</span></header>
+              <code>legal-compliance-advisor</code>
+              <p>Marketplace rules, privacy, contracts and claims. Research only, not legal advice; it flags when to see an attorney.</p>
+              <p class="ask"><span>Ask it</span>"Review our 'giving back' wording for green-claims rules."</p>
+            </article>
+            <article class="agent">
+              <header><h4>Tax &amp; Finance</h4><span class="tag advise">Advisor</span></header>
+              <code>tax-finance-advisor</code>
+              <p>Bookkeeping, sales tax, 1099-K, budgets and unit economics. Research only, not tax advice; it flags what a CPA must confirm.</p>
+              <p class="ask"><span>Ask it</span>"Set up cost-of-goods tracking for every item."</p>
+            </article>
+            <article class="agent">
+              <header><h4>Data Analyst</h4><span class="tag advise">Advisor</span></header>
+              <code>data-analyst</code>
+              <p>Sell-through, days to sale, profit per item and per hour. Every report ends with three to five concrete actions.</p>
+              <p class="ask"><span>Ask it</span>"Here's my Poshmark sales export. What should I source more of?"</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SYSTEM -->
+  <section id="system" class="alt">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <div class="rule-label"><span class="label">03 — The System</span></div>
+          <h2>From photo to listed, without the busywork.</h2>
+        </div>
+        <p class="lede">The curator takes the photos and ships the sale. Everything in between runs on its own, inside each platform's rules, with a person kept in the loop for anything uncertain.</p>
+      </div>
+      <ol class="flow">
+        <li class="you"><h3>Photograph</h3><p>One folder per piece, synced from the phone. Add what you paid to the folder name.</p><span class="tag todo">You</span></li>
+        <li><h3>Edit photos</h3><p>Straightened, placed on a clean white square, brightened and sharpened.</p><span class="tag ok">Built</span></li>
+        <li><h3>Describe</h3><p>Claude reads the photos and labels: title, brand, size, condition, flaws, season and weight. Never invents details.</p><span class="tag ok">Built</span></li>
+        <li><h3>Price</h3><p>Checks similar listings, lists about 10% under the typical Poshmark price, never below the profit floor.</p><span class="tag ok">Built</span></li>
+        <li><h3>Six listings</h3><p>A tailored listing per platform: title limits, shipping terms, hashtags where they help.</p><span class="tag ok">Built</span></li>
+        <li><h3>Publish &amp; crosslist</h3><p>Published to eBay through its official API. A crosslister carries it to the rest and delists on sale.</p><span class="tag todo">Live setup</span></li>
+        <li><h3>Mark down</h3><p>Unsold pieces step down on a schedule; holiday pieces faster, then stored for next season.</p><span class="tag ok">Built</span></li>
+        <li class="you"><h3>Ship</h3><p>Pack and send. Poshmark's buyer pays the flat label under 5&nbsp;lb.</p><span class="tag todo">You</span></li>
+      </ol>
+      <div class="proof">
+        <div><b class="num">26</b><p>Automated tests, all passing, covering pricing, shipping, seasons and markdowns.</p></div>
+        <div><b class="num">$3<span style="font-family:var(--sans);font-weight:500">+</span></b><p>Minimum profit on every platform and shipping option, enforced in code and tested across many costs and weights.</p></div>
+        <div><b>0</b><p>Bots on platforms that don't allow them. eBay uses its official API; other platforms go through a crosslister.</p></div>
+        <div><b>Every</b><p>Uncertain piece held for a person to review: possible fakes, unreadable labels, thin margins, anything over 5&nbsp;lb.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- NUMBERS -->
+  <section id="numbers">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <div class="rule-label"><span class="label">04 — The Numbers</span></div>
+          <h2>Fair prices. A path to three times the profit.</h2>
+        </div>
+        <p class="lede">The goal isn't bigger margins on each piece. It's more pieces listed, on more platforms, selling faster, each still clearing a real profit. Try your own numbers below.</p>
+      </div>
+
+      <div class="numbers-grid">
+        <div>
+          <article class="example" aria-labelledby="ex-title">
+            <span class="label">Worked example</span>
+            <h3 id="ex-title">A fleece jacket, found for $5</h3>
+            <table class="ledger">
+              <tbody>
+                <tr><td>Typical Poshmark listed price</td><td class="num">$60.00</td></tr>
+                <tr><td>Our price, 10% under</td><td class="num">$54.00</td></tr>
+                <tr><td class="neg">Poshmark fee (20%)</td><td class="num neg">−$10.80</td></tr>
+                <tr><td class="neg">What we paid</td><td class="num neg">−$5.00</td></tr>
+                <tr><td class="neg">Mailer &amp; supplies</td><td class="num neg">−$0.75</td></tr>
+                <tr><td class="neg">Shipping (buyer pays flat label)</td><td class="num neg">$0.00</td></tr>
+                <tr class="total"><td>Profit at list price</td><td class="num">$37.45</td></tr>
+              </tbody>
+            </table>
+            <p class="note">Lowest offer to accept on this piece: $11, the price that still clears $3. Illustrative example using the system's own pricing rules; Poshmark's fees as published by third-party guides, December 2026.</p>
+          </article>
+          <ul class="levers" aria-label="Levers that drive profit">
+            <li><span><b>List more.</b> Automation removes writing, pricing and photo editing, the slowest steps.</span></li>
+            <li><span><b>Reach further.</b> One photo set becomes six listings, so each piece meets more buyers.</span></li>
+            <li><span><b>Sell faster.</b> Pricing just under market plus scheduled markdowns keeps stock moving.</span></li>
+            <li><span><b>Never lose money.</b> Every price and offer respects a profit floor.</span></li>
+          </ul>
+        </div>
+
+        <div class="calc" aria-labelledby="calc-title">
+          <div class="calc-head">
+            <span class="label">Profit calculator</span>
+            <h3 id="calc-title">What does three times look like?</h3>
+            <p class="muted" style="margin:0;font-size:14px">Example assumptions, not results. Move the sliders to your real numbers.</p>
+          </div>
+          <div class="scen">
+            <fieldset data-scen="a">
+              <legend>Today <i>· by hand</i></legend>
+              <div class="field"><label for="a-items">Pieces listed per week</label><output for="a-items" id="a-items-o"></output><input type="range" id="a-items" min="2" max="150" step="1" value="12"></div>
+              <div class="field"><label for="a-st">Sell within a month</label><output for="a-st" id="a-st-o"></output><input type="range" id="a-st" min="5" max="90" step="1" value="35"></div>
+              <div class="field"><label for="a-mkt">Typical Poshmark price</label><output for="a-mkt" id="a-mkt-o"></output><input type="range" id="a-mkt" min="10" max="250" step="1" value="45"></div>
+              <div class="field"><label for="a-cost">Average cost per piece</label><output for="a-cost" id="a-cost-o"></output><input type="range" id="a-cost" min="0" max="60" step="1" value="6"></div>
+              <div class="result"><span>Sold per month</span><b id="a-sold"></b><span>Profit per piece</span><b id="a-pp"></b><span>Monthly profit</span><b class="big" id="a-total"></b></div>
+            </fieldset>
+            <fieldset data-scen="b">
+              <legend>With the studio <i>· automated</i></legend>
+              <div class="field"><label for="b-items">Pieces listed per week</label><output for="b-items" id="b-items-o"></output><input type="range" id="b-items" min="2" max="150" step="1" value="30"></div>
+              <div class="field"><label for="b-st">Sell within a month</label><output for="b-st" id="b-st-o"></output><input type="range" id="b-st" min="5" max="90" step="1" value="45"></div>
+              <div class="field"><label for="b-mkt">Typical Poshmark price</label><output for="b-mkt" id="b-mkt-o"></output><input type="range" id="b-mkt" min="10" max="250" step="1" value="45"></div>
+              <div class="field"><label for="b-cost">Average cost per piece</label><output for="b-cost" id="b-cost-o"></output><input type="range" id="b-cost" min="0" max="60" step="1" value="6"></div>
+              <div class="result"><span>Sold per month</span><b id="b-sold"></b><span>Profit per piece</span><b id="b-pp"></b><span>Monthly profit</span><b class="big" id="b-total"></b></div>
+            </fieldset>
+          </div>
+          <div class="verdict" aria-live="polite">
+            <div class="x num" id="mult">—</div>
+            <p id="verdict-text">Monthly profit with the studio, compared with today.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DECEMBER -->
+  <section id="december" class="alt">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <div class="rule-label"><span class="label">05 — December</span></div>
+          <h2>The season, planned.</h2>
+        </div>
+        <p class="lede">From the product manager's December plan: what to list first, and the dates that matter. Shipping dates are guidance, never a promise.</p>
+      </div>
+      <div class="dec-grid">
+        <ol class="timeline">
+          <li><span class="date">By Dec 8</span><h3>Holiday decor live</h3><p>Or hold it for next year.</p></li>
+          <li><span class="date">By Dec 12</span><h3>Gift pieces live</h3><p>Small gifts, new-with-tags pieces, knits, party wear.</p></li>
+          <li><span class="date">Through Dec 15</span><h3>Holiday shipping note</h3><p>"Order by Dec 15 for the best chance of delivery before Christmas."</p></li>
+          <li class="key"><span class="date">Dec 17</span><h3>Last recommended ground-shipping day</h3><p>USPS guidance for the lower 48. After this, lean on local pickup.</p></li>
+          <li class="key"><span class="date">Dec 22</span><h3>Holiday pieces pulled and stored</h3><p>Relisted automatically from Nov 1 at the original price.</p></li>
+          <li><span class="date">Dec 26</span><h3>New Year pieces go live</h3><p>Activewear, fitness and organization, photographed in advance.</p></li>
+        </ol>
+        <div>
+          <span class="label">List first, in this order</span>
+          <ol class="ranked">
+            <li><div><b>Winter outerwear</b><span>Coats and jackets sell into February.</span></div></li>
+            <li><div><b>Boots</b><span>Steady through winter.</span></div></li>
+            <li><div><b>Small gifts</b><span>Scarves, accessories, small leather goods.</span></div></li>
+            <li><div><b>New with tags</b><span>Gift-ready by nature.</span></div></li>
+            <li><div><b>Knits &amp; party wear</b><span>Peak through New Year's Eve.</span></div></li>
+          </ol>
+          <p class="note">Summer pieces are photographed, priced and held for spring automatically.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- GUARDRAILS + NEXT -->
+  <section id="next">
+    <div class="wrap">
+      <div class="two">
+        <div>
+          <div class="rule-label"><span class="label">06 — Principles</span></div>
+          <h2 style="margin-bottom:32px">How we work.</h2>
+          <ul class="checklist">
+            <li><b>Honest provenance</b>The travel story belongs to the curator. A piece is said to come from a city only if it truly did.</li>
+            <li><b>Honest condition</b>Flaws are named plainly. Trust is part of luxury.</li>
+            <li><b>Inside the rules</b>Official APIs only. No bots on platforms that don't allow them.</li>
+            <li><b>Private stays private</b>Costs, margins and buyer data are never published.</li>
+            <li><b>No unproven green claims</b>We say what's true: every piece is pre-owned, and nothing new had to be made.</li>
+          </ul>
+        </div>
+        <div>
+          <div class="rule-label"><span class="label">07 — What's Next</span></div>
+          <h2 style="margin-bottom:32px">On the drafting table.</h2>
+          <div class="roadmap">
+            <div><h3>Live test on eBay's practice site</h3><span class="tag todo">Next</span><p>Run 5–10 real pieces end to end before going live.</p></div>
+            <div><h3>Add-an-item phone screen</h3><span class="tag todo">Designing</span><p>Photos, cost and free shipping in a few taps, instead of naming folders.</p></div>
+            <div><h3>Second Atelier storefront</h3><span class="tag todo">Designed</span><p>The collection, with each piece linking to its Poshmark listing.</p></div>
+            <div><h3>Gift line &amp; priority ranking</h3><span class="tag todo">Specced</span><p>Gift-ready wording and a ranked crosslisting order.</p></div>
+            <div><h3>Name &amp; trademark check</h3><span class="tag todo">To verify</span><p>"Second Atelier" is a working name until cleared.</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="logo" href="#top">Second Atelier</a>
+    <p>Pre-owned clothing, shoes, bags and home pieces, chosen with a designer's eye and passed on at fair prices. Beautiful things, kept in circulation.</p>
+    <p class="fine">Not affiliated with any brand or marketplace named. Figures in the calculator and worked example are illustrative, not reported results. Fees are estimates from third-party guides (December 2026) and change; verify on each platform. Working name pending trademark review.</p>
+  </div>
+</footer>
+
+<script>
+  // Pricing rules mirror reseller/pricing.py: 10% under market, Poshmark fees, $3 floor.
+  const UNDERCUT = 0.10, MIN_PROFIT = 3, SUPPLIES = 0.75, MIN_PRICE = 8;
+  const fee = p => p < 15 ? 2.95 : p * 0.20;
+  const profitAt = (p, cost) => p - fee(p) - cost - SUPPLIES;
+  function floorFor(cost) { let p = MIN_PRICE; while (profitAt(p, cost) < MIN_PROFIT && p < 100000) p++; return p; }
+  function priceFor(market, cost) { return Math.max(Math.round(market * (1 - UNDERCUT)), floorFor(cost)); }
+  const money = n => n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+  const money2 = n => n.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  function scenario(k) {
+    const v = id => Number(document.getElementById(`${k}-${id}`).value);
+    const items = v("items"), st = v("st") / 100, mkt = v("mkt"), cost = v("cost");
+    document.getElementById(`${k}-items-o`).textContent = items;
+    document.getElementById(`${k}-st-o`).textContent = `${Math.round(st * 100)}%`;
+    document.getElementById(`${k}-mkt-o`).textContent = money(mkt);
+    document.getElementById(`${k}-cost-o`).textContent = money(cost);
+    const sold = items * 4.33 * st;
+    const pp = profitAt(priceFor(mkt, cost), cost);
+    const total = sold * pp;
+    document.getElementById(`${k}-sold`).textContent = Math.round(sold);
+    document.getElementById(`${k}-pp`).textContent = money2(pp);
+    document.getElementById(`${k}-total`).textContent = money(total);
+    return total;
+  }
+  function update() {
+    const a = scenario("a"), b = scenario("b");
+    const mult = a > 0 ? b / a : 0;
+    const el = document.getElementById("mult");
+    el.textContent = a > 0 ? `${mult.toFixed(1)}×` : "—";
+    el.classList.toggle("hit", mult >= 3);
+    document.getElementById("verdict-text").textContent = mult >= 3
+      ? "Three times today's monthly profit, with every piece still priced fairly."
+      : `Monthly profit with the studio, compared with today. Three times would be ${money(a * 3)} a month.`;
+  }
+  document.querySelectorAll('input[type=range]').forEach(i => i.addEventListener("input", update));
+  update();
+</script>
+</body>
+</html>
