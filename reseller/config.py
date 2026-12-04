@@ -9,10 +9,23 @@ def _env(name: str, default: str = "") -> str:
 
 @dataclass
 class Settings:
-    # Pricing: which point of the comparable-price range to list at.
-    # 0.25 = 25th percentile (the "relatively low" side). Lower = sells faster.
-    price_percentile: float = float(_env("PRICE_PERCENTILE", "0.25"))
+    # ---- Pricing strategy: "fair price, move volume, small profit" ----
+    # List this much below the typical Poshmark listed price (0.10 = 10% under).
+    undercut: float = float(_env("UNDERCUT", "0.10"))
+    # Never price so low that profit after fees, cost and supplies falls below this.
+    min_profit: float = float(_env("MIN_PROFIT", "3"))
+    default_item_cost: float = float(_env("DEFAULT_ITEM_COST", "0"))  # if you didn't enter what you paid
+    supplies_cost: float = float(_env("SUPPLIES_COST", "0.75"))        # mailer, tape, label
+    # Fees: the highest platform's (Poshmark). Verify; they change.
+    fee_rate: float = float(_env("FEE_RATE", "0.20"))
+    fee_flat: float = float(_env("FEE_FLAT", "2.95"))
+    fee_flat_below: float = float(_env("FEE_FLAT_BELOW", "15"))
     min_price: float = float(_env("MIN_PRICE", "8"))
+    # Markdowns for items that haven't sold: "days:percent off the original price"
+    markdown_steps: str = _env("MARKDOWN_STEPS", "14:0.10,30:0.20,45:0.30")
+    clearance_days: int = int(_env("CLEARANCE_DAYS", "60"))  # then bundle / ThredUp / donate
+    # Let Claude search poshmark.com for comparable listings
+    poshmark_web_search: bool = _env("POSHMARK_WEB_SEARCH", "true").lower() == "true"
     # Claude
     claude_model: str = _env("CLAUDE_MODEL", "claude-opus-5-5")
     # eBay (optional). Without these, pricing falls back to Claude's estimate
@@ -31,6 +44,11 @@ class Settings:
     # Photo editing
     remove_background: bool = _env("REMOVE_BACKGROUND", "true").lower() == "true"
     photo_size: int = int(_env("PHOTO_SIZE", "1600"))
+
+    @property
+    def markdowns(self) -> list[tuple[int, float]]:
+        steps = [tuple(x.split(":")) for x in self.markdown_steps.split(",") if x.strip()]
+        return sorted((int(d), float(off)) for d, off in steps)
 
     @property
     def ebay_api_base(self) -> str:

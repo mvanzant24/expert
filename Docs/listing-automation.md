@@ -13,7 +13,8 @@ Phone photos ─► Inbox folder ─► 1. Edit photos  ─► 2. AI description
 |---|---|---|
 | Photo editing | ✅ | Straighten, background removal (optional `rembg`), white square, brightness, sharpen |
 | Description | ✅ | Claude reads the photos and tags: title, brand, size, condition, flaws, keywords |
-| Pricing (low side) | ✅ | Prices of active eBay listings like yours → 25th percentile. Change `PRICE_PERCENTILE` to go lower or higher |
+| Pricing | ✅ | 10% under typical Poshmark price, never below your profit floor. See `Docs/pricing-strategy.md` |
+| Markdowns | ✅ | `python -m reseller.pipeline markdowns` → price drops for unsold items |
 | eBay listing | ✅ | Published through eBay's official API |
 | Poshmark, Mercari, Depop, Vinted, Facebook | ⚠️ Mostly | See below |
 | Inventory record | ✅ | `output/inventory.csv`, one row per item, with SKU |

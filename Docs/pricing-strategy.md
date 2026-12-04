@@ -1,0 +1,58 @@
+# Pricing Strategy: Fair Price, Fast Turnover, Small Profit
+
+**Goal:** move as much inventory as possible at a fair price without ever losing money on an item.
+
+## How every item is priced
+1. **Market price:** Claude searches poshmark.com for similar listings (same brand, type and condition) and takes the typical (median) listed price. If it finds fewer than 3, it uses the median of eBay listings, then its own estimate.
+2. **List price:** market price **minus 10%**.
+3. **Profit floor:** the lowest price that still earns **$3** after Poshmark's fee, what you paid, and about $0.75 in supplies.
+4. **Final price:** the higher of 2 and 3.
+5. **Lowest offer to accept:** the floor. It's printed on every listing's `copy-paste.txt`. Use it as your crosslister's auto-accept or minimum offer.
+
+**Example:** a fleece that typically lists at $60 on Poshmark, and you paid $5.
+List at **$54**. Floor $11. Profit at $54 ≈ $54 − $10.80 fee − $5 − $0.75 = **$37.45**.
+
+**When the math doesn't work:** if the floor is above the 10%-under price (cheap item, high cost), it lists at the floor and is flagged **needs_review**, with a suggestion to bundle it, send it to ThredUp, or donate it.
+
+## Tell it what you paid
+Put the cost in the photo folder name: `blue sweater $4`. Or add a `cost.txt` file containing `4`. If you skip it, it assumes `DEFAULT_ITEM_COST` (set this to your average sourcing cost).
+
+## Markdowns for items that don't sell
+Run `python -m reseller.pipeline markdowns` once a week. It writes `output/markdowns.csv` for a bulk price edit in your crosslister.
+
+| Days listed | Price |
+|---|---|
+| 0–13 | List price |
+| 14 | 10% off |
+| 30 | 20% off |
+| 45 | 30% off |
+| 60+ | Floor, then bundle, ThredUp or donate |
+
+None of these ever go below the floor.
+
+## Tuning knobs (in `.env`)
+| Setting | Default | Turn it… |
+|---|---|---|
+| `UNDERCUT` | 0.10 | Up to sell faster, down to earn more |
+| `MIN_PROFIT` | 3 | Up if small sales aren't worth your time |
+| `DEFAULT_ITEM_COST` | 0 | Set to your average cost per item |
+| `MARKDOWN_STEPS` | 14:0.10,30:0.20,45:0.30 | Shorter days = faster clearing |
+| `CLEARANCE_DAYS` | 60 | When to give up and clear it |
+| `FEE_RATE` / `FEE_FLAT` | 0.20 / 2.95 | Only if Poshmark's fees change |
+
+## How to fine-tune (the important part)
+Change **one** setting every 2–4 weeks and measure. Ask the data-analyst agent to track:
+- **Sell-through rate:** % of items listed that sold within 30 days. Target 40%+ for a volume model.
+- **Average days to sale.**
+- **Average profit per item** and **profit per hour.**
+
+| If… | Then… |
+|---|---|
+| Sell-through is under 30% | Raise `UNDERCUT` to 0.15, or shorten the markdown days |
+| Items sell within days, sell-through 60%+ | You're leaving money on the table: lower `UNDERCUT` to 0.05 |
+| Lots of $3–5 profit sales | Raise `MIN_PROFIT`, or bundle cheap items |
+
+## Caveats
+- **Poshmark prices are asking prices, not sold prices.** Many Poshmark items sell 10–30% under list through offers. Your list price is already lower, so offers will come in near your floor. That's fine for a volume model, but watch it.
+- **Poshmark's fee is used for every platform.** It's the highest of the common ones (20% at $15+, $2.95 under). eBay and Mercari profits will usually be a bit higher. Fees checked December 2026; they change.
+- **Poshmark comps come from Claude's web search.** It may be unavailable on some accounts, in which case the code falls back to eBay and then Claude's own estimate. Spot-check the first 20 items.

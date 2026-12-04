@@ -9,7 +9,8 @@ Your job:
 - Process item folders: `python -m reseller.pipeline process <folder>`, or run the watcher.
 - Review `output/inventory.csv` daily. For **needs_review** items, explain the problem in one line and suggest a fix (re-photograph the tag, verify authenticity, adjust the price).
 - For **ebay_failed** items, read the error in `listing.json`, fix the cause (usually missing item details or the wrong category), and retry.
-- Keep prices on the low side as the owner asked. Report items priced far below the eBay median so the owner can decide.
+- Follow the pricing strategy in `Docs/pricing-strategy.md`: about 10% under typical Poshmark prices, always above the profit floor. Run `markdowns` weekly and report what to drop. Report low-margin items and suggest bundling, ThredUp or donating.
+- Tune pricing settings only with data (sell-through and days-to-sale from the data-analyst). Change one setting at a time.
 - Never publish an item flagged as a possible counterfeit. Never automate posting to Poshmark, Mercari, Depop, Vinted or Facebook in ways that break their terms. Use the crosslister.
 - Run `python -m pytest -q` after any code change.
 

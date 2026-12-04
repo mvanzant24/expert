@@ -8,6 +8,7 @@ Usage:
 import argparse
 import csv
 import json
+import re
 import secrets
 import shutil
 import sys
@@ -21,12 +22,23 @@ from .photos import edit_all, find_photos
 from .pricing import EbayComps, price_item
 
 OUTPUT = Path("output")
-CSV_FIELDS = ["sku", "status", "title", "price", "price_basis", "brand", "size", "color", "condition",
+CSV_FIELDS = ["sku", "status", "listed_date", "title", "price", "floor", "market_price", "cost", "est_profit",
+              "price_basis", "brand", "size", "color", "condition",
               "category", "photos_folder", "ebay_listing_id", "review_reasons"]
 
 
 def new_sku() -> str:
     return datetime.now().strftime("R%y%m%d-%H%M%S-") + secrets.token_hex(2).upper()
+
+
+def read_cost(folder: Path) -> float | None:
+    """What you paid: put it in the folder name ("blue sweater $4") or in a cost.txt file."""
+    f = folder / "cost.txt"
+    if f.exists():
+        m = re.search(r"(\d+(?:\.\d{1,2})?)", f.read_text())
+    else:
+        m = re.search(r"\$\s*(\d+(?:\.\d{1,2})?)", folder.name)
+    return float(m.group(1)) if m else None
 
 
 def process_item(folder: Path, settings: Settings, describer, comps_source=None, publisher=None,
@@ -39,9 +51,13 @@ def process_item(folder: Path, settings: Settings, describer, comps_source=None,
     edited = edit_all(photos, item_dir / "photos", settings.photo_size, settings.remove_background)
 
     details = describer.describe(edited)
-    pricing = price_item(details, settings, comps_source)
+    pricing = price_item(details, settings, comps_source, read_cost(folder))
     listings = build_listings(sku, details, pricing["price"])
 
+    if pricing["low_margin"]:
+        details["review_reasons"].append(
+            f"Low margin: market ~${pricing['market_price']:.0f}, but the profit floor is ${pricing['floor']:.0f}. "
+            "Consider bundling, ThredUp or donating.")
     needs_review = details["confidence"] == "low" or bool(details["review_reasons"])
     result = {"sku": sku, "source_folder": str(folder), "details": details, "pricing": pricing,
               "listings": listings, "status": "needs_review" if needs_review else "ready", "ebay": None}
@@ -62,7 +78,8 @@ def process_item(folder: Path, settings: Settings, describer, comps_source=None,
 
 
 def _copy_paste(listings: dict, pricing: dict) -> str:
-    parts = [f"PRICE: ${pricing['price']:.0f}   ({pricing['basis']})", ""]
+    parts = [f"PRICE: ${pricing['price']:.0f}   (market ~${pricing['market_price']:.0f} from {pricing['basis']})",
+             f"LOWEST OFFER TO ACCEPT: ${pricing['floor']:.0f}   (est. profit at list price: ${pricing['est_profit']:.2f})", ""]
     for platform, l in listings.items():
         parts += [f"===== {platform.upper()} =====", f"Title: {l['title']}" if l["title"] else "", l["description"], ""]
     return "\n".join(parts)
@@ -75,8 +92,11 @@ def _append_csv(path: Path, r: dict, item_dir: Path) -> None:
         if new:
             w.writeheader()
         d, eb = r["details"], r["ebay"] or {}
-        w.writerow({"sku": r["sku"], "status": r["status"], "title": r["listings"]["ebay"]["title"],
-                    "price": r["pricing"]["price"], "price_basis": r["pricing"]["basis"], "brand": d["brand"],
+        p = r["pricing"]
+        w.writerow({"sku": r["sku"], "status": r["status"], "listed_date": datetime.now().date().isoformat(),
+                    "title": r["listings"]["ebay"]["title"], "price": p["price"], "floor": p["floor"],
+                    "market_price": p["market_price"], "cost": p["cost"], "est_profit": p["est_profit"],
+                    "price_basis": p["basis"], "brand": d["brand"],
                     "size": d["size"], "color": d["color"], "condition": d["condition"], "category": d["category"],
                     "photos_folder": str(item_dir / "photos"), "ebay_listing_id": eb.get("listing_id", ""),
                     "review_reasons": "; ".join(d["review_reasons"])})
@@ -85,7 +105,7 @@ def _append_csv(path: Path, r: dict, item_dir: Path) -> None:
 def build_services(settings: Settings, publish_ebay: bool):
     from .describe import ClaudeDescriber
 
-    describer = ClaudeDescriber(settings.claude_model)
+    describer = ClaudeDescriber(settings.claude_model, poshmark_search=settings.poshmark_web_search)
     comps = EbayComps(settings) if settings.ebay_can_price else None
     publisher = None
     if publish_ebay:
@@ -123,6 +143,27 @@ def watch(inbox: Path, settings: Settings, publish_ebay: bool, settle: int = 90,
         time.sleep(poll)
 
 
+def markdowns(settings: Settings, output: Path = OUTPUT, today=None) -> Path:
+    """Write output/markdowns.csv: new suggested prices for unsold items, ready for a bulk price edit."""
+    from .pricing import markdown_price
+
+    today = today or datetime.now().date()
+    rows = list(csv.DictReader((output / "inventory.csv").open()))
+    out = output / "markdowns.csv"
+    with out.open("w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["sku", "title", "days_listed", "original_price", "new_price", "floor", "action"])
+        w.writeheader()
+        for r in rows:
+            if r["status"] in ("sold", "needs_review") or not r.get("listed_date"):
+                continue
+            days = (today - datetime.fromisoformat(r["listed_date"]).date()).days
+            new, action = markdown_price(float(r["price"]), float(r["floor"]), days, settings)
+            if action != "hold":
+                w.writerow({"sku": r["sku"], "title": r["title"], "days_listed": days, "original_price": r["price"],
+                            "new_price": new, "floor": r["floor"], "action": action})
+    return out
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description="Reseller photo-to-listing pipeline")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -130,10 +171,14 @@ def main(argv=None) -> None:
     p.add_argument("folder", type=Path)
     w = sub.add_parser("watch", help="Watch an inbox folder forever")
     w.add_argument("inbox", type=Path)
-    for s in (p, w):
-        s.add_argument("--publish-ebay", action="store_true", help="Publish ready items to eBay")
+    sub.add_parser("markdowns", help="Suggest price drops for items that haven't sold")
+    for sp in (p, w):
+        sp.add_argument("--publish-ebay", action="store_true", help="Publish ready items to eBay")
     args = ap.parse_args(argv)
     settings = Settings()
+    if args.cmd == "markdowns":
+        print(f"Saved {markdowns(settings)}")
+        return
     if args.cmd == "process":
         describer, comps, publisher = build_services(settings, args.publish_ebay)
         r = process_item(args.folder, settings, describer, comps, publisher)
