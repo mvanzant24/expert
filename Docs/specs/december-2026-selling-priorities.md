@@ -106,6 +106,8 @@ These are small and can be built independently. Before building:
 
 I could not consult these agents from this task, so their review is still to do.
 
+> **Status (Dec 4):** US-1, US-2 and US-3 are built. US-3's wording was softened to avoid a shipping-speed promise ("Ships fast" instead of "Ships next business day"). Legal review is still recommended. US-4 to US-6 are not started.
+
 **US-1: Season tag.** As the owner, I want each item tagged by season so I know what to list and what to hold.
 - The AI step adds a `season` column to `inventory.csv`: `winter`, `holiday`, `summer`, `new-year` or `all-season`.
 - Putting `#winter`, `#summer` and so on in the folder name overrides the AI's choice.

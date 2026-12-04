@@ -56,17 +56,19 @@ def platform_fee(price: float, buyer_shipping: float, p: dict) -> float:
     return base * p["rate"] + (p["fixed"] if price > 0 else 0)
 
 
-def platform_profit(price: float, cost: float, ship: float, mode: str, p: dict, s) -> float:
+def platform_profit(price: float, cost: float, ship: float, mode: str, p: dict, s, you_pay: float | None = None) -> float:
+    """`ship` = label cost; `you_pay` = the part you cover (defaults: all of it for "seller", none for "buyer")."""
     if mode == "local":
         return price - platform_fee(price, 0, p) - cost
-    buyer_ship = ship if mode == "buyer" else 0
-    you_pay = ship if mode == "seller" else 0
+    if you_pay is None:
+        you_pay = ship if mode == "seller" else 0
+    buyer_ship = max(0.0, ship - you_pay)
     return price - platform_fee(price, buyer_ship, p) - cost - s.supplies_cost - you_pay
 
 
-def platform_floor(cost: float, ship: float, mode: str, p: dict, s) -> float:
+def platform_floor(cost: float, ship: float, mode: str, p: dict, s, you_pay: float | None = None) -> float:
     price = int(s.min_price)
-    while platform_profit(price, cost, ship, mode, p, s) < s.min_profit and price < 100000:
+    while platform_profit(price, cost, ship, mode, p, s, you_pay) < s.min_profit and price < 100000:
         price += 1
     return float(price)
 
@@ -107,16 +109,31 @@ def price_item(details: dict, settings, comps_source=None, cost: float | None = 
     base_target = round(market * (1 - s.undercut))
 
     platforms = {}
+    warnings = []
     for name, p in s.fees["platforms"].items():
         mode = p["shipping"]
         if free_shipping and mode == "buyer":
             mode = "seller"
-        target = base_target + (round(ship) if mode == "seller" else 0)
-        floor = platform_floor(cost, ship, mode, p, s)
+        flat = p.get("flat_label")
+        plat_ship = ship
+        if flat:
+            plat_ship = flat
+            if weight > p.get("flat_label_max_oz", 1e9):
+                warnings.append(f"Over {p['flat_label_max_oz'] / 16:.0f} lb: {name} needs an upgraded label. Weigh it and check who pays.")
+        you_pay = None
+        if name == "poshmark" and mode == "buyer" and s.poshmark_ship_discount:
+            you_pay = min(s.poshmark_ship_discount, plat_ship)
+        # Free shipping is built into the price on most platforms. On Poshmark, shipping is shown
+        # separately, so a discount there is a buyer incentive you absorb (the floor still protects you).
+        add_to_price = mode == "seller" and not flat
+        target = base_target + (round(plat_ship) if add_to_price else 0)
+        floor = platform_floor(cost, plat_ship, mode, p, s, you_pay)
         price = float(max(target, floor))
+        paid = plat_ship if mode == "seller" else (you_pay or 0)
         platforms[name] = {
             "price": price, "floor": floor, "shipping": mode,
-            "est_profit": round(platform_profit(price, cost, ship, mode, p, s), 2),
+            "you_pay_shipping": round(paid, 2) if mode != "local" else 0,
+            "est_profit": round(platform_profit(price, cost, plat_ship, mode, p, s, you_pay), 2),
             "low_margin": floor > target,
         }
 
@@ -126,6 +143,7 @@ def price_item(details: dict, settings, comps_source=None, cost: float | None = 
         "weight_oz": weight, "ship_cost": ship, "free_shipping": free_shipping,
         "price": main["price"], "floor": main["floor"], "est_profit": main["est_profit"],
         "low_margin": main["low_margin"], "comps_count": len(comps), "platforms": platforms,
+        "warnings": warnings,
     }
 
 

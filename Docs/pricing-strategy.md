@@ -19,7 +19,7 @@ Each platform gets its own price, because fees and shipping differ:
 
 | Platform | Default shipping | Seller fee (verify) |
 |---|---|---|
-| Poshmark | Buyer pays | $2.95 under $15, 20% at $15+ |
+| Poshmark (main) | Buyer pays the **$6.99 flat label** (any item under 5 lb) | $2.95 under $15, 20% at $15+ |
 | eBay | Buyer pays | ~13.6% + $0.40, **including shipping** |
 | Mercari | Buyer pays | 10%, including shipping |
 | Depop | Buyer pays | ~3.3% + $0.45 processing |
@@ -27,11 +27,19 @@ Each platform gets its own price, because fees and shipping differ:
 | Facebook | Local pickup | None for local |
 
 - **Buyer pays shipping (default):** price = 10% under Poshmark. The floor covers that platform's fee, which on some platforms is charged on shipping too.
-- **Free shipping:** put **`free ship`** in the folder name (e.g. `blue sweater $4 free ship`). The label cost is added to the price and to the floor, so you still keep your $3+.
+- **Poshmark shipping discounts:** set `POSHMARK_SHIP_DISCOUNT` (e.g. `2` = you cover $2 of the $6.99). It is **not** added to the price. It's a buyer incentive you absorb, and the floor still protects your $3. Poshmark's own shipping promos cost you nothing and need no setting.
+- **Over 5 lb on Poshmark:** flagged for review. It needs an upgraded label; confirm who pays before listing.
+- **Free shipping:** put **`free ship`** in the folder name (e.g. `blue sweater $4 free ship`). On eBay, Mercari, Depop and Vinted the label cost is added to the price and the floor. On Poshmark you cover the full $6.99 and the price stays the same. Your $3+ is protected everywhere.
 - **Label cost:** Claude estimates the packed weight from the photos, and a weight table converts it to a label price.
 - **Change defaults:** edit `reseller/fees.json`. For example, set a platform's `"shipping"` to `"seller"` to always offer free shipping there, or update a fee when it changes.
 
 Every item's `copy-paste.txt` shows each platform's price, lowest offer to accept, shipping mode and estimated profit.
+
+## Seasons and the holiday note
+- Claude tags each item `winter`, `holiday`, `summer`, `new-year` or `all-season`. Override it in the folder name: `tank top #winter`.
+- Seasons in `HOLD_SEASONS` (default `summer`) are fully processed (photos, description, price) but **held** with status `hold_for_spring`.
+- In spring, set `HOLD_SEASONS=` (or `winter`) and run `python -m reseller.pipeline release`. Held items become ready, and their markdown clock starts that day.
+- Until `HOLIDAY_NOTE_UNTIL` (Dec 15), shipped listings get: *"Ships fast. Order by Dec 15 for the best chance of delivery before Christmas."* It never promises a delivery date. Turn it off by setting `HOLIDAY_NOTE=` to nothing.
 
 ## Tell it what you paid
 Put the cost in the photo folder name: `blue sweater $4`. Or add a `cost.txt` file containing `4`. If you skip it, it assumes `DEFAULT_ITEM_COST` (set this to your average sourcing cost).

@@ -179,3 +179,74 @@ def test_ebay_fee_includes_buyer_paid_shipping():
     from reseller.pricing import platform_fee
     p = Settings().fees["platforms"]["ebay"]
     assert round(platform_fee(25, 8, p), 2) == round(33 * 0.136 + 0.40, 2)
+
+
+def _settings(**kw):
+    s = Settings(); s.remove_background = False; s.photo_size = 200
+    for k, v in kw.items():
+        setattr(s, k, v)
+    return s
+
+
+def test_poshmark_flat_label_buyer_pays_regardless_of_weight():
+    for w in [4, 30, 79]:
+        pm = price_item(dict(DETAILS, estimated_weight_oz=w), Settings(), None, cost=5)["platforms"]["poshmark"]
+        assert pm["you_pay_shipping"] == 0 and pm["price"] == 54
+
+
+def test_poshmark_shipping_discount_is_absorbed_not_added_to_price():
+    s = _settings(poshmark_ship_discount=2.0)
+    pm = price_item(DETAILS, s, None, cost=5)["platforms"]["poshmark"]
+    assert pm["price"] == 54 and pm["you_pay_shipping"] == 2.0
+    assert pm["est_profit"] == round(54 - 54 * 0.20 - 5 - 0.75 - 2.0, 2)
+    # Free ship on Poshmark: you cover the full $6.99, price unchanged, floor still protects you
+    pm = price_item(dict(DETAILS, poshmark_typical_price=12), Settings(), None, cost=5, free_shipping=True)["platforms"]["poshmark"]
+    assert pm["you_pay_shipping"] == 6.99 and pm["est_profit"] >= 3
+
+
+def test_over_5_lb_is_flagged(tmp_path):
+    folder = tmp_path / "lamp"; make_photo(folder / "a.jpg")
+    r = process_item(folder, _settings(), FakeDescriber(dict(DETAILS, estimated_weight_oz=96)), output=tmp_path / "o")
+    assert r["status"] == "needs_review" and any("5 lb" in x for x in r["details"]["review_reasons"])
+
+
+def test_summer_items_held_and_folder_tag_overrides(tmp_path):
+    out = tmp_path / "o"
+    a = tmp_path / "linen shorts"; make_photo(a / "a.jpg")
+    r = process_item(a, _settings(), FakeDescriber(dict(DETAILS, season="summer")), output=out)
+    assert r["status"] == "hold_for_spring"
+    b = tmp_path / "tank top #winter"; make_photo(b / "a.jpg")
+    r = process_item(b, _settings(), FakeDescriber(dict(DETAILS, season="summer")), output=out)
+    assert r["status"] == "ready" and r["details"]["season"] == "winter"
+
+
+def test_release_held_items_when_season_no_longer_held(tmp_path):
+    from reseller.pipeline import release
+    out = tmp_path / "o"
+    a = tmp_path / "sandals"; make_photo(a / "a.jpg")
+    r = process_item(a, _settings(), FakeDescriber(dict(DETAILS, season="summer")), output=out)
+    assert release(_settings(), out) == []                      # still summer-held
+    assert release(_settings(hold_seasons=""), out) == [r["sku"]]
+    row = next(csv.DictReader((out / "inventory.csv").open()))
+    assert row["status"] == "ready"
+    assert json.loads((out / r["sku"] / "listing.json").read_text())["status"] == "ready"
+
+
+def test_holiday_note_until_end_date_and_not_on_local_pickup():
+    from datetime import date
+    from reseller.pipeline import holiday_note
+    s = Settings()
+    assert "Dec 15" in holiday_note(s, date(2026, 12, 10)) and holiday_note(s, date(2026, 12, 16)) == ""
+    listings = build_listings("S", DETAILS, price_item(DETAILS, s, None, 5), "Order by Dec 15")
+    assert "Order by Dec 15" in listings["poshmark"]["description"]
+    assert "Order by Dec 15" not in listings["facebook"]["description"]
+    assert "guarantee" not in s.holiday_note.lower()
+
+
+def test_old_inventory_csv_is_upgraded(tmp_path):
+    out = tmp_path / "o"; out.mkdir()
+    (out / "inventory.csv").write_text("sku,status,title\nOLD1,ready,Old item\n")
+    a = tmp_path / "coat"; make_photo(a / "a.jpg")
+    process_item(a, _settings(), FakeDescriber(DETAILS), output=out)
+    rows = list(csv.DictReader((out / "inventory.csv").open()))
+    assert [r["sku"] for r in rows][0] == "OLD1" and "season" in rows[0] and len(rows) == 2

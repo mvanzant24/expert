@@ -29,7 +29,7 @@ def fit(text: str, limit: int) -> str:
 SHIPPING_TEXT = {"seller": "Free shipping!", "local": "Local pickup.", "buyer": ""}
 
 
-def body(details: dict, hashtags: bool, shipping: str = "buyer") -> str:
+def body(details: dict, hashtags: bool, shipping: str = "buyer", note: str = "") -> str:
     lines = [details["description"].strip(), ""]
     for label, key in [("Brand", "brand"), ("Size", "size"), ("Color", "color"), ("Material", "material")]:
         if details.get(key) and details[key].lower() != "unknown":
@@ -39,13 +39,15 @@ def body(details: dict, hashtags: bool, shipping: str = "buyer") -> str:
         lines.append("Flaws: " + "; ".join(details["flaws"]))
     if SHIPPING_TEXT.get(shipping):
         lines.append(SHIPPING_TEXT[shipping])
+    if note and shipping != "local":
+        lines.append(note)
     if hashtags:
         tags = ["#" + k.replace(" ", "").lower() for k in details.get("keywords", [])[:5]]
         lines += ["", " ".join(tags)]
     return "\n".join(lines).strip()
 
 
-def build_listings(sku: str, details: dict, pricing) -> dict:
+def build_listings(sku: str, details: dict, pricing, note: str = "") -> dict:
     """`pricing` is the price_item() result (per-platform prices) or a single price for all platforms."""
     out = {}
     for name, rules in PLATFORMS.items():
@@ -55,7 +57,7 @@ def build_listings(sku: str, details: dict, pricing) -> dict:
         out[name] = {
             "sku": sku,
             "title": fit(details["title"], rules["title_max"]) if rules["title_max"] else "",
-            "description": body(details, rules["hashtags"], shipping),
+            "description": body(details, rules["hashtags"], shipping, note),
             "price": price,
             "floor": plat.get("floor"),
             "shipping": shipping,

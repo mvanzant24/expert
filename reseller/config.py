@@ -25,6 +25,13 @@ class Settings:
     # Markdowns for items that haven't sold: "days:percent off the original price"
     markdown_steps: str = _env("MARKDOWN_STEPS", "14:0.10,30:0.20,45:0.30")
     clearance_days: int = int(_env("CLEARANCE_DAYS", "60"))  # then bundle / ThredUp / donate
+    # Poshmark shipping discount you offer buyers (dollars off the $6.99 label, paid by you). 0 = none.
+    poshmark_ship_discount: float = float(_env("POSHMARK_SHIP_DISCOUNT", "0"))
+    # Seasons: items tagged with these seasons are saved but held, not published.
+    hold_seasons: str = _env("HOLD_SEASONS", "summer")
+    # Holiday shipping note added to listings until (and including) this date. Empty text = off.
+    holiday_note: str = _env("HOLIDAY_NOTE", "Ships fast. Order by Dec 15 for the best chance of delivery before Christmas.")
+    holiday_note_until: str = _env("HOLIDAY_NOTE_UNTIL", "2026-12-15")
     # Let Claude search poshmark.com for comparable listings
     poshmark_web_search: bool = _env("POSHMARK_WEB_SEARCH", "true").lower() == "true"
     # Claude
@@ -49,6 +56,10 @@ class Settings:
     @cached_property
     def fees(self) -> dict:
         return json.loads(Path(self.fees_file).read_text())
+
+    @property
+    def held_seasons(self) -> set[str]:
+        return {x.strip().lower() for x in self.hold_seasons.split(",") if x.strip()}
 
     @property
     def markdowns(self) -> list[tuple[int, float]]:

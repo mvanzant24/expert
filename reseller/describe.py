@@ -23,6 +23,8 @@ LISTING_SCHEMA = {
         "search_query": {"type": "string", "description": "Short query to find comparable items on eBay."},
         "poshmark_typical_price": {"type": "number", "description": "Median price of comparable items currently listed on Poshmark (same brand, type, similar condition). 0 if not found."},
         "poshmark_comps_found": {"type": "integer", "description": "How many comparable Poshmark listings the typical price is based on."},
+        "season": {"type": "string", "enum": ["winter", "holiday", "summer", "new-year", "all-season"],
+                   "description": "When this sells best. holiday = Christmas/holiday-specific items; new-year = activewear, fitness, organization."},
         "estimated_weight_oz": {"type": "number", "description": "Estimated packed shipping weight in ounces, including mailer."},
         "estimated_price_low": {"type": "number"},
         "estimated_price_high": {"type": "number"},
@@ -30,7 +32,7 @@ LISTING_SCHEMA = {
         "review_reasons": {"type": "array", "items": {"type": "string"}, "description": "Why a human should check this item (possible counterfeit, unreadable tag, high value, etc.). Empty if none."},
     },
     "required": ["title", "brand", "category", "item_type", "size", "color", "material", "condition", "flaws",
-                 "description", "keywords", "search_query", "poshmark_typical_price", "poshmark_comps_found", "estimated_weight_oz", "estimated_price_low", "estimated_price_high",
+                 "description", "keywords", "search_query", "poshmark_typical_price", "poshmark_comps_found", "season", "estimated_weight_oz", "estimated_price_low", "estimated_price_high",
                  "confidence", "review_reasons"],
     "additionalProperties": False,
 }

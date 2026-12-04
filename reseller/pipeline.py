@@ -22,13 +22,33 @@ from .photos import edit_all, find_photos
 from .pricing import EbayComps, price_item
 
 OUTPUT = Path("output")
-CSV_FIELDS = ["sku", "status", "listed_date", "title", "price", "floor", "market_price", "cost", "est_profit",
+CSV_FIELDS = ["sku", "status", "season", "listed_date", "title", "price", "floor", "market_price", "cost", "est_profit",
               "weight_oz", "ship_cost", "free_shipping", "platform_prices", "price_basis", "brand", "size", "color", "condition",
               "category", "photos_folder", "ebay_listing_id", "review_reasons"]
 
 
 def new_sku() -> str:
     return datetime.now().strftime("R%y%m%d-%H%M%S-") + secrets.token_hex(2).upper()
+
+
+SEASONS = ("winter", "holiday", "summer", "new-year", "all-season")
+
+
+def read_season(folder: Path) -> str | None:
+    """Override the AI's season with a tag in the folder name, e.g. "denim jacket #winter"."""
+    name = folder.name.lower()
+    return next((x for x in SEASONS if f"#{x}" in name), None)
+
+
+def holiday_note(settings: Settings, today=None) -> str:
+    today = today or datetime.now().date()
+    if not settings.holiday_note or not settings.holiday_note_until:
+        return ""
+    return settings.holiday_note if today <= datetime.fromisoformat(settings.holiday_note_until).date() else ""
+
+
+def hold_status(season: str) -> str:
+    return "hold_for_spring" if season == "summer" else f"hold_{season}"
 
 
 def read_free_shipping(folder: Path) -> bool:
@@ -55,19 +75,24 @@ def process_item(folder: Path, settings: Settings, describer, comps_source=None,
     item_dir = output / sku
     edited = edit_all(photos, item_dir / "photos", settings.photo_size, settings.remove_background)
 
-    details = describer.describe(edited)
+    details = dict(describer.describe(edited))
+    details["review_reasons"] = list(details.get("review_reasons", []))
+    details["season"] = read_season(folder) or details.get("season", "all-season")
     pricing = price_item(details, settings, comps_source, read_cost(folder), read_free_shipping(folder))
-    listings = build_listings(sku, details, pricing)
+    listings = build_listings(sku, details, pricing, holiday_note(settings))
+    details["review_reasons"].extend(pricing.get("warnings", []))
 
     if pricing["low_margin"]:
         details["review_reasons"].append(
             f"Low margin: market ~${pricing['market_price']:.0f}, but the profit floor is ${pricing['floor']:.0f}. "
             "Consider bundling, ThredUp or donating.")
     needs_review = details["confidence"] == "low" or bool(details["review_reasons"])
+    held = details["season"] in settings.held_seasons
+    status = "needs_review" if needs_review else hold_status(details["season"]) if held else "ready"
     result = {"sku": sku, "source_folder": str(folder), "details": details, "pricing": pricing,
-              "listings": listings, "status": "needs_review" if needs_review else "ready", "ebay": None}
+              "listings": listings, "status": status, "ebay": None}
 
-    if publisher is not None and not needs_review:
+    if publisher is not None and status == "ready":
         urls = [f"{settings.photo_public_base_url.rstrip('/')}/{sku}/photos/{p.name}" for p in edited]
         try:
             result["ebay"] = publisher.publish(listings["ebay"], details, urls)
@@ -89,12 +114,28 @@ def _copy_paste(listings: dict, pricing: dict) -> str:
         pl = pricing["platforms"][platform]
         parts += [f"===== {platform.upper()} =====",
                   f"PRICE: ${pl['price']:.0f}   LOWEST OFFER TO ACCEPT: ${pl['floor']:.0f}   "
-                  f"SHIPPING: {pl['shipping']}   EST. PROFIT: ${pl['est_profit']:.2f}",
+                  f"SHIPPING: {pl['shipping']} (you pay ${pl['you_pay_shipping']:.2f})   EST. PROFIT: ${pl['est_profit']:.2f}",
                   f"Title: {l['title']}" if l["title"] else "", l["description"], ""]
     return "\n".join(parts)
 
 
+def _read_rows(path: Path) -> list[dict]:
+    return list(csv.DictReader(path.open())) if path.exists() else []
+
+
+def _write_rows(path: Path, rows: list[dict]) -> None:
+    with path.open("w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=CSV_FIELDS, extrasaction="ignore", restval="")
+        w.writeheader()
+        w.writerows(rows)
+
+
 def _append_csv(path: Path, r: dict, item_dir: Path) -> None:
+    if path.exists():
+        with path.open() as f:
+            header = next(csv.reader(f), [])
+        if header != CSV_FIELDS:  # older file: rewrite it with the new columns
+            _write_rows(path, _read_rows(path))
     new = not path.exists()
     with path.open("a", newline="") as f:
         w = csv.DictWriter(f, fieldnames=CSV_FIELDS)
@@ -102,7 +143,7 @@ def _append_csv(path: Path, r: dict, item_dir: Path) -> None:
             w.writeheader()
         d, eb = r["details"], r["ebay"] or {}
         p = r["pricing"]
-        w.writerow({"sku": r["sku"], "status": r["status"], "listed_date": datetime.now().date().isoformat(),
+        w.writerow({"sku": r["sku"], "status": r["status"], "season": d.get("season", ""), "listed_date": datetime.now().date().isoformat(),
                     "title": r["listings"]["ebay"]["title"], "price": p["price"], "floor": p["floor"],
                     "market_price": p["market_price"], "cost": p["cost"], "est_profit": p["est_profit"],
                     "weight_oz": p["weight_oz"], "ship_cost": p["ship_cost"], "free_shipping": p["free_shipping"],
@@ -165,7 +206,7 @@ def markdowns(settings: Settings, output: Path = OUTPUT, today=None) -> Path:
         w = csv.DictWriter(f, fieldnames=["sku", "title", "days_listed", "original_price", "new_price", "floor", "action"])
         w.writeheader()
         for r in rows:
-            if r["status"] in ("sold", "needs_review") or not r.get("listed_date"):
+            if r["status"] in ("sold", "needs_review") or r["status"].startswith("hold") or not r.get("listed_date"):
                 continue
             days = (today - datetime.fromisoformat(r["listed_date"]).date()).days
             new, action = markdown_price(float(r["price"]), float(r["floor"]), days, settings)
@@ -173,6 +214,35 @@ def markdowns(settings: Settings, output: Path = OUTPUT, today=None) -> Path:
                 w.writerow({"sku": r["sku"], "title": r["title"], "days_listed": days, "original_price": r["price"],
                             "new_price": new, "floor": r["floor"], "action": action})
     return out
+
+
+def release(settings: Settings, output: Path = OUTPUT, publisher=None) -> list[str]:
+    """Release held items whose season is no longer in HOLD_SEASONS (e.g. summer items in spring)."""
+    path = output / "inventory.csv"
+    rows = _read_rows(path)
+    released = []
+    for row in rows:
+        if not row["status"].startswith("hold") or row.get("season", "") in settings.held_seasons:
+            continue
+        item_dir = output / row["sku"]
+        data = json.loads((item_dir / "listing.json").read_text())
+        status = "ready"
+        if publisher is not None:
+            photos = sorted((item_dir / "photos").glob("*.jpg"))
+            urls = [f"{settings.photo_public_base_url.rstrip('/')}/{row['sku']}/photos/{p.name}" for p in photos]
+            try:
+                data["ebay"] = publisher.publish(data["listings"]["ebay"], data["details"], urls)
+                status = "listed_on_ebay"
+                row["ebay_listing_id"] = data["ebay"].get("listing_id", "")
+            except Exception as e:  # noqa: BLE001
+                data["ebay"] = {"error": str(e)}
+                status = "ebay_failed"
+        data["status"] = row["status"] = status
+        row["listed_date"] = datetime.now().date().isoformat()  # markdown clock starts when it goes live
+        (item_dir / "listing.json").write_text(json.dumps(data, indent=2))
+        released.append(row["sku"])
+    _write_rows(path, rows)
+    return released
 
 
 def main(argv=None) -> None:
@@ -183,12 +253,19 @@ def main(argv=None) -> None:
     w = sub.add_parser("watch", help="Watch an inbox folder forever")
     w.add_argument("inbox", type=Path)
     sub.add_parser("markdowns", help="Suggest price drops for items that haven't sold")
+    rl = sub.add_parser("release", help="Release held items whose season is no longer held")
+    rl.add_argument("--publish-ebay", action="store_true")
     for sp in (p, w):
         sp.add_argument("--publish-ebay", action="store_true", help="Publish ready items to eBay")
     args = ap.parse_args(argv)
     settings = Settings()
     if args.cmd == "markdowns":
         print(f"Saved {markdowns(settings)}")
+        return
+    if args.cmd == "release":
+        _, _, publisher = build_services(settings, args.publish_ebay) if args.publish_ebay else (None, None, None)
+        skus = release(settings, publisher=publisher)
+        print(f"Released {len(skus)} item(s): {', '.join(skus) or 'none'}")
         return
     if args.cmd == "process":
         describer, comps, publisher = build_services(settings, args.publish_ebay)
