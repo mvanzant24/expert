@@ -1,6 +1,6 @@
 # Your AI Team — How to Use the Agents
 
-These 10 agents live in `.claude/agents/`. Claude Code loads them automatically whenever you work in this repo. Claude picks the right one, or you can name it: _"Use the data-analyst agent to analyze my Poshmark sales CSV."_
+These agents live in `.claude/agents/`. Claude Code loads them automatically whenever you work in this repo. Claude picks the right one, or you can name it: _"Use the data-analyst agent to analyze my Poshmark sales CSV."_
 
 | Agent | Role | Can edit code? |
 |---|---|---|
@@ -14,6 +14,7 @@ These 10 agents live in `.claude/agents/`. Claude Code loads them automatically 
 | `legal-compliance-advisor` | Terms of service, privacy, contracts (not a lawyer) | Docs only |
 | `tax-finance-advisor` | Bookkeeping, taxes, budgets (not a CPA) | Docs + scripts |
 | `data-analyst` | Sales and profit analysis, recommendations | Docs + scripts |
+| `listing-automation-operator` | Runs the photo-to-listing pipeline, handles review and eBay errors | Yes |
 
 ## Suggested first tasks
 1. **reseller-domain-expert:** "Build a current fee and rules comparison for every platform I plan to use."

@@ -1,0 +1,147 @@
+"""Photo folder in -> edited photos, description, low-side price, listings for every platform out.
+
+Usage:
+    python -m reseller.pipeline process inbox/blue-sweater
+    python -m reseller.pipeline watch inbox            # runs forever, handles each new item folder
+    python -m reseller.pipeline process inbox/x --publish-ebay
+"""
+import argparse
+import csv
+import json
+import secrets
+import shutil
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+
+from .config import Settings
+from .listings import build_listings
+from .photos import edit_all, find_photos
+from .pricing import EbayComps, price_item
+
+OUTPUT = Path("output")
+CSV_FIELDS = ["sku", "status", "title", "price", "price_basis", "brand", "size", "color", "condition",
+              "category", "photos_folder", "ebay_listing_id", "review_reasons"]
+
+
+def new_sku() -> str:
+    return datetime.now().strftime("R%y%m%d-%H%M%S-") + secrets.token_hex(2).upper()
+
+
+def process_item(folder: Path, settings: Settings, describer, comps_source=None, publisher=None,
+                 output: Path = OUTPUT) -> dict:
+    photos = find_photos(folder)
+    if not photos:
+        raise ValueError(f"No photos in {folder}")
+    sku = new_sku()
+    item_dir = output / sku
+    edited = edit_all(photos, item_dir / "photos", settings.photo_size, settings.remove_background)
+
+    details = describer.describe(edited)
+    pricing = price_item(details, settings, comps_source)
+    listings = build_listings(sku, details, pricing["price"])
+
+    needs_review = details["confidence"] == "low" or bool(details["review_reasons"])
+    result = {"sku": sku, "source_folder": str(folder), "details": details, "pricing": pricing,
+              "listings": listings, "status": "needs_review" if needs_review else "ready", "ebay": None}
+
+    if publisher is not None and not needs_review:
+        urls = [f"{settings.photo_public_base_url.rstrip('/')}/{sku}/photos/{p.name}" for p in edited]
+        try:
+            result["ebay"] = publisher.publish(listings["ebay"], details, urls)
+            result["status"] = "listed_on_ebay"
+        except Exception as e:  # noqa: BLE001
+            result["ebay"] = {"error": str(e)}
+            result["status"] = "ebay_failed"
+
+    (item_dir / "listing.json").write_text(json.dumps(result, indent=2))
+    (item_dir / "copy-paste.txt").write_text(_copy_paste(listings, pricing))
+    _append_csv(output / "inventory.csv", result, item_dir)
+    return result
+
+
+def _copy_paste(listings: dict, pricing: dict) -> str:
+    parts = [f"PRICE: ${pricing['price']:.0f}   ({pricing['basis']})", ""]
+    for platform, l in listings.items():
+        parts += [f"===== {platform.upper()} =====", f"Title: {l['title']}" if l["title"] else "", l["description"], ""]
+    return "\n".join(parts)
+
+
+def _append_csv(path: Path, r: dict, item_dir: Path) -> None:
+    new = not path.exists()
+    with path.open("a", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=CSV_FIELDS)
+        if new:
+            w.writeheader()
+        d, eb = r["details"], r["ebay"] or {}
+        w.writerow({"sku": r["sku"], "status": r["status"], "title": r["listings"]["ebay"]["title"],
+                    "price": r["pricing"]["price"], "price_basis": r["pricing"]["basis"], "brand": d["brand"],
+                    "size": d["size"], "color": d["color"], "condition": d["condition"], "category": d["category"],
+                    "photos_folder": str(item_dir / "photos"), "ebay_listing_id": eb.get("listing_id", ""),
+                    "review_reasons": "; ".join(d["review_reasons"])})
+
+
+def build_services(settings: Settings, publish_ebay: bool):
+    from .describe import ClaudeDescriber
+
+    describer = ClaudeDescriber(settings.claude_model)
+    comps = EbayComps(settings) if settings.ebay_can_price else None
+    publisher = None
+    if publish_ebay:
+        if not settings.ebay_can_publish:
+            sys.exit("eBay publishing needs the EBAY_* settings and PHOTO_PUBLIC_BASE_URL. See Docs/listing-automation.md.")
+        from .ebay_publish import EbayPublisher
+        publisher = EbayPublisher(settings)
+    return describer, comps, publisher
+
+
+def _folder_is_settled(folder: Path, seconds: int) -> bool:
+    """True once no photo has changed for `seconds` (the phone finished uploading)."""
+    photos = find_photos(folder)
+    return bool(photos) and time.time() - max(p.stat().st_mtime for p in photos) > seconds
+
+
+def watch(inbox: Path, settings: Settings, publish_ebay: bool, settle: int = 90, poll: int = 30) -> None:
+    describer, comps, publisher = build_services(settings, publish_ebay)
+    done_dir = inbox / "_done"
+    failed_dir = inbox / "_failed"
+    print(f"Watching {inbox} - drop one folder of photos per item.")
+    while True:
+        for folder in sorted(p for p in inbox.iterdir() if p.is_dir() and not p.name.startswith(("_", "."))):
+            if not _folder_is_settled(folder, settle):
+                continue
+            try:
+                r = process_item(folder, settings, describer, comps, publisher)
+                print(f"{r['sku']}: {r['status']} - {r['listings']['ebay']['title']} - ${r['pricing']['price']:.0f}")
+                dest = done_dir
+            except Exception as e:  # noqa: BLE001
+                print(f"FAILED {folder.name}: {e}")
+                dest = failed_dir
+            dest.mkdir(exist_ok=True)
+            shutil.move(str(folder), str(dest / folder.name))
+        time.sleep(poll)
+
+
+def main(argv=None) -> None:
+    ap = argparse.ArgumentParser(description="Reseller photo-to-listing pipeline")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("process", help="Process one item folder")
+    p.add_argument("folder", type=Path)
+    w = sub.add_parser("watch", help="Watch an inbox folder forever")
+    w.add_argument("inbox", type=Path)
+    for s in (p, w):
+        s.add_argument("--publish-ebay", action="store_true", help="Publish ready items to eBay")
+    args = ap.parse_args(argv)
+    settings = Settings()
+    if args.cmd == "process":
+        describer, comps, publisher = build_services(settings, args.publish_ebay)
+        r = process_item(args.folder, settings, describer, comps, publisher)
+        print(json.dumps({k: r[k] for k in ("sku", "status", "pricing")}, indent=2))
+        print(f"Listings saved to {OUTPUT / r['sku']}")
+    else:
+        watch(args.inbox, settings, args.publish_ebay)
+
+
+if __name__ == "__main__":
+    main()
