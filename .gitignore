@@ -4,3 +4,8 @@ inbox/
 __pycache__/
 *.pyc
 .pytest_cache/
+node_modules/
+web/dist/
+web/src/team.generated.json
+netlify/lib/team.server.generated.json
+.netlify/

@@ -1,0 +1,23 @@
+{
+  "name": "second-atelier-studio",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "team": "node web/scripts/build-team.mjs",
+    "build": "npm run team && vite build web",
+    "dev": "npm run team && vite web",
+    "test": "node --test web/tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "dompurify": "^3.5.1",
+    "marked": "^18.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.1"
+  }
+}

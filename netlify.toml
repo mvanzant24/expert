@@ -1,7 +1,16 @@
-# Netlify: deploys only the static site folder (no build step).
+# Netlify: builds the expert chat app (web/) and the serverless functions that call Claude.
+# Set ANTHROPIC_API_KEY (required) and APP_PASSWORD (recommended) in
+# Site configuration > Environment variables. Never put the key in this repo.
 [build]
-  publish = "site"
-  command = ""
+  command = "npm run build"
+  publish = "web/dist"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+[build.environment]
+  NODE_VERSION = "22"
 
 [[headers]]
   for = "/*"
