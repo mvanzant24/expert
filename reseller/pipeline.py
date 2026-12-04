@@ -87,7 +87,7 @@ def process_item(folder: Path, settings: Settings, describer, comps_source=None,
             f"Low margin: market ~${pricing['market_price']:.0f}, but the profit floor is ${pricing['floor']:.0f}. "
             "Consider bundling, ThredUp or donating.")
     needs_review = details["confidence"] == "low" or bool(details["review_reasons"])
-    held = details["season"] in settings.held_seasons
+    held = settings.season_is_held(details["season"], datetime.now().date())
     status = "needs_review" if needs_review else hold_status(details["season"]) if held else "ready"
     result = {"sku": sku, "source_folder": str(folder), "details": details, "pricing": pricing,
               "listings": listings, "status": status, "ebay": None}
@@ -196,33 +196,47 @@ def watch(inbox: Path, settings: Settings, publish_ebay: bool, settle: int = 90,
 
 
 def markdowns(settings: Settings, output: Path = OUTPUT, today=None) -> Path:
-    """Write output/markdowns.csv: new suggested prices for unsold items, ready for a bulk price edit."""
+    """Write output/markdowns.csv: price drops for unsold items, ready for a bulk price edit.
+
+    Holiday items mark down faster; from the pull date they are listed as pull_and_store
+    and marked hold_holiday in inventory.csv so `release` brings them back next season.
+    """
     from .pricing import markdown_price
 
     today = today or datetime.now().date()
-    rows = list(csv.DictReader((output / "inventory.csv").open()))
+    path = output / "inventory.csv"
+    rows = _read_rows(path)
     out = output / "markdowns.csv"
+    pulled = False
     with out.open("w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=["sku", "title", "days_listed", "original_price", "new_price", "floor", "action"])
+        w = csv.DictWriter(f, fieldnames=["sku", "title", "season", "days_listed", "original_price", "new_price", "floor", "action"])
         w.writeheader()
         for r in rows:
             if r["status"] in ("sold", "needs_review") or r["status"].startswith("hold") or not r.get("listed_date"):
                 continue
             days = (today - datetime.fromisoformat(r["listed_date"]).date()).days
-            new, action = markdown_price(float(r["price"]), float(r["floor"]), days, settings)
-            if action != "hold":
-                w.writerow({"sku": r["sku"], "title": r["title"], "days_listed": days, "original_price": r["price"],
-                            "new_price": new, "floor": r["floor"], "action": action})
+            season = r.get("season", "")
+            new, action = markdown_price(float(r["price"]), float(r["floor"]), days, settings, season, today)
+            if action == "hold":
+                continue
+            w.writerow({"sku": r["sku"], "title": r["title"], "season": season, "days_listed": days,
+                        "original_price": r["price"], "new_price": new, "floor": r["floor"], "action": action})
+            if action.startswith("pull_and_store"):
+                r["status"] = "hold_holiday"
+                pulled = True
+    if pulled:
+        _write_rows(path, rows)
     return out
 
 
-def release(settings: Settings, output: Path = OUTPUT, publisher=None) -> list[str]:
-    """Release held items whose season is no longer in HOLD_SEASONS (e.g. summer items in spring)."""
+def release(settings: Settings, output: Path = OUTPUT, publisher=None, today=None) -> list[str]:
+    """Release held items whose season is no longer held (summer items in spring, holiday items from Nov 1)."""
+    today = today or datetime.now().date()
     path = output / "inventory.csv"
     rows = _read_rows(path)
     released = []
     for row in rows:
-        if not row["status"].startswith("hold") or row.get("season", "") in settings.held_seasons:
+        if not row["status"].startswith("hold") or settings.season_is_held(row.get("season", ""), today):
             continue
         item_dir = output / row["sku"]
         data = json.loads((item_dir / "listing.json").read_text())
@@ -238,7 +252,7 @@ def release(settings: Settings, output: Path = OUTPUT, publisher=None) -> list[s
                 data["ebay"] = {"error": str(e)}
                 status = "ebay_failed"
         data["status"] = row["status"] = status
-        row["listed_date"] = datetime.now().date().isoformat()  # markdown clock starts when it goes live
+        row["listed_date"] = today.isoformat()  # markdown clock starts when it goes live
         (item_dir / "listing.json").write_text(json.dumps(data, indent=2))
         released.append(row["sku"])
     _write_rows(path, rows)

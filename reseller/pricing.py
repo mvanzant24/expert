@@ -147,12 +147,16 @@ def price_item(details: dict, settings, comps_source=None, cost: float | None = 
     }
 
 
-def markdown_price(original: float, floor: float, days_listed: int, settings) -> tuple[float, str]:
+def markdown_price(original: float, floor: float, days_listed: int, settings,
+                   season: str = "", today=None) -> tuple[float, str]:
     """Suggested price for an unsold item after `days_listed` days."""
-    if days_listed >= settings.clearance_days:
+    holiday = season == "holiday"
+    if holiday and today is not None and settings.holiday_off_season(today):
+        return original, "pull_and_store: take down now, relist next season at the original price"
+    if days_listed >= settings.clearance_days and not holiday:
         return floor, "clearance: drop to floor, then bundle, send to ThredUp or donate"
     off = 0.0
-    for days, pct in settings.markdowns:
+    for days, pct in (settings.holiday_markdowns if holiday else settings.markdowns):
         if days_listed >= days:
             off = pct
     if not off:

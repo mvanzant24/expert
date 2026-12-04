@@ -25,6 +25,10 @@ class Settings:
     # Markdowns for items that haven't sold: "days:percent off the original price"
     markdown_steps: str = _env("MARKDOWN_STEPS", "14:0.10,30:0.20,45:0.30")
     clearance_days: int = int(_env("CLEARANCE_DAYS", "60"))  # then bundle / ThredUp / donate
+    # Christmas/holiday items: faster markdowns, then pull and store until next season.
+    holiday_markdown_steps: str = _env("HOLIDAY_MARKDOWN_STEPS", "7:0.10,14:0.20")
+    holiday_pull_date: str = _env("HOLIDAY_PULL_DATE", "12-22")     # month-day, every year
+    holiday_relist_date: str = _env("HOLIDAY_RELIST_DATE", "11-01")  # month-day, every year
     # Poshmark shipping discount you offer buyers (dollars off the $6.99 label, paid by you). 0 = none.
     poshmark_ship_discount: float = float(_env("POSHMARK_SHIP_DISCOUNT", "0"))
     # Seasons: items tagged with these seasons are saved but held, not published.
@@ -61,10 +65,30 @@ class Settings:
     def held_seasons(self) -> set[str]:
         return {x.strip().lower() for x in self.hold_seasons.split(",") if x.strip()}
 
+    @staticmethod
+    def _steps(text: str) -> list[tuple[int, float]]:
+        steps = [tuple(x.split(":")) for x in text.split(",") if x.strip()]
+        return sorted((int(d), float(off)) for d, off in steps)
+
     @property
     def markdowns(self) -> list[tuple[int, float]]:
-        steps = [tuple(x.split(":")) for x in self.markdown_steps.split(",") if x.strip()]
-        return sorted((int(d), float(off)) for d, off in steps)
+        return self._steps(self.markdown_steps)
+
+    @property
+    def holiday_markdowns(self) -> list[tuple[int, float]]:
+        return self._steps(self.holiday_markdown_steps)
+
+    def holiday_off_season(self, today) -> bool:
+        """True between the pull date (Dec 22) and the relist date (Nov 1)."""
+        md = (today.month, today.day)
+        pull = tuple(int(x) for x in self.holiday_pull_date.split("-"))
+        relist = tuple(int(x) for x in self.holiday_relist_date.split("-"))
+        if pull > relist:  # window wraps over New Year
+            return md >= pull or md < relist
+        return pull <= md < relist
+
+    def season_is_held(self, season: str, today) -> bool:
+        return season in self.held_seasons or (season == "holiday" and self.holiday_off_season(today))
 
     @property
     def ebay_api_base(self) -> str:

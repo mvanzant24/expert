@@ -250,3 +250,40 @@ def test_old_inventory_csv_is_upgraded(tmp_path):
     process_item(a, _settings(), FakeDescriber(DETAILS), output=out)
     rows = list(csv.DictReader((out / "inventory.csv").open()))
     assert [r["sku"] for r in rows][0] == "OLD1" and "season" in rows[0] and len(rows) == 2
+
+
+def test_holiday_items_mark_down_faster_and_never_below_floor():
+    from datetime import date
+    s = Settings(); d = date(2026, 12, 10)
+    assert markdown_price(40, 20, 6, s, "holiday", d) == (40, "hold")
+    assert markdown_price(40, 20, 7, s, "holiday", d)[0] == 36
+    assert markdown_price(40, 20, 14, s, "holiday", d)[0] == 32
+    assert markdown_price(22, 20, 14, s, "holiday", d)[0] == 20
+    assert markdown_price(40, 20, 7, s, "winter", d) == (40, "hold")   # regular items keep the slower schedule
+
+
+def test_holiday_items_pulled_on_dec_22_and_released_nov_1(tmp_path):
+    from datetime import date
+    from reseller.pipeline import release
+    s = _settings(); out = tmp_path / "o"
+    a = tmp_path / "ornaments #holiday"; make_photo(a / "a.jpg")
+    r = process_item(a, s, FakeDescriber(DETAILS), output=out)
+    assert r["status"] == "ready"
+    rows = list(csv.DictReader((out / "inventory.csv").open()))
+    # Dec 21: still selling; Dec 22: pull
+    markdowns(s, out, today=date(2026, 12, 21))
+    assert next(csv.DictReader((out / "inventory.csv").open()))["status"] == "ready"
+    md = next(csv.DictReader(markdowns(s, out, today=date(2026, 12, 22)).open()))
+    assert md["action"].startswith("pull_and_store") and float(md["new_price"]) == float(rows[0]["price"])
+    assert next(csv.DictReader((out / "inventory.csv").open()))["status"] == "hold_holiday"
+    # Not released in summer; released Nov 1
+    assert release(s, out, today=date(2027, 7, 1)) == []
+    assert release(s, out, today=date(2027, 11, 1)) == [r["sku"]]
+
+
+def test_new_holiday_items_held_after_pull_date():
+    from datetime import date
+    s = Settings()
+    assert s.season_is_held("holiday", date(2026, 12, 22)) and s.season_is_held("holiday", date(2027, 3, 1))
+    assert not s.season_is_held("holiday", date(2026, 12, 21)) and not s.season_is_held("holiday", date(2027, 11, 1))
+    assert not s.season_is_held("winter", date(2027, 3, 1))

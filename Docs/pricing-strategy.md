@@ -57,6 +57,18 @@ Run `python -m reseller.pipeline markdowns` once a week. It writes `output/markd
 
 None of these ever go below the floor.
 
+**Christmas/holiday items** (tagged `holiday`) move faster:
+
+| When | What happens |
+|---|---|
+| 7 days listed | 10% off |
+| 14 days listed | 20% off |
+| **Dec 22** | `pull_and_store`: take them down and store them. Inventory marks them `hold_holiday` at their original price |
+| Dec 22 – Oct 31 | New holiday items are processed but held |
+| **Nov 1** | `python -m reseller.pipeline release` brings them back at the original price |
+
+Settings: `HOLIDAY_MARKDOWN_STEPS`, `HOLIDAY_PULL_DATE` (12-22) and `HOLIDAY_RELIST_DATE` (11-01).
+
 ## Tuning knobs (in `.env`)
 | Setting | Default | Turn it… |
 |---|---|---|
