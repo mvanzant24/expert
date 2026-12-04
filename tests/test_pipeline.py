@@ -146,3 +146,36 @@ def test_uncertain_items_are_held_for_review_and_not_published(tmp_path):
     d = dict(DETAILS, review_reasons=["Possible counterfeit Louis Vuitton"])
     r = process_item(folder, s, FakeDescriber(d), None, Pub(), output=tmp_path / "out")
     assert r["status"] == "needs_review" and not published
+
+
+def test_free_shipping_adds_label_to_price_and_floor():
+    s = Settings()
+    d = dict(DETAILS, estimated_weight_oz=20)  # -> $9.50 label
+    buyer = price_item(d, s, None, cost=5)
+    free = price_item(d, s, None, cost=5, free_shipping=True)
+    assert buyer["ship_cost"] == 9.5
+    assert free["platforms"]["ebay"]["price"] == buyer["platforms"]["ebay"]["price"] + 10
+    assert free["platforms"]["ebay"]["floor"] > buyer["platforms"]["ebay"]["floor"]
+    assert free["platforms"]["ebay"]["shipping"] == "seller"
+
+
+def test_every_platform_keeps_min_profit_in_every_shipping_mode():
+    s = Settings()
+    for cost in [0, 3, 12, 40]:
+        for free in [False, True]:
+            for w in [6, 30, 100]:
+                r = price_item(dict(DETAILS, estimated_weight_oz=w, poshmark_typical_price=10), s, None, cost, free)
+                for name, pl in r["platforms"].items():
+                    assert pl["est_profit"] >= s.min_profit, (name, cost, free, w, pl)
+
+
+def test_facebook_is_local_pickup_with_no_fees_or_shipping():
+    r = price_item(DETAILS, Settings(), None, cost=5, free_shipping=True)
+    fb = r["platforms"]["facebook"]
+    assert fb["shipping"] == "local" and fb["est_profit"] == fb["price"] - 5
+
+
+def test_ebay_fee_includes_buyer_paid_shipping():
+    from reseller.pricing import platform_fee
+    p = Settings().fees["platforms"]["ebay"]
+    assert round(platform_fee(25, 8, p), 2) == round(33 * 0.136 + 0.40, 2)

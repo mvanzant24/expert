@@ -23,12 +23,17 @@ from .pricing import EbayComps, price_item
 
 OUTPUT = Path("output")
 CSV_FIELDS = ["sku", "status", "listed_date", "title", "price", "floor", "market_price", "cost", "est_profit",
-              "price_basis", "brand", "size", "color", "condition",
+              "weight_oz", "ship_cost", "free_shipping", "platform_prices", "price_basis", "brand", "size", "color", "condition",
               "category", "photos_folder", "ebay_listing_id", "review_reasons"]
 
 
 def new_sku() -> str:
     return datetime.now().strftime("R%y%m%d-%H%M%S-") + secrets.token_hex(2).upper()
+
+
+def read_free_shipping(folder: Path) -> bool:
+    """Put "free ship" in the folder name (or a free_shipping.txt file) to include shipping in the price."""
+    return "free ship" in folder.name.lower() or (folder / "free_shipping.txt").exists()
 
 
 def read_cost(folder: Path) -> float | None:
@@ -51,8 +56,8 @@ def process_item(folder: Path, settings: Settings, describer, comps_source=None,
     edited = edit_all(photos, item_dir / "photos", settings.photo_size, settings.remove_background)
 
     details = describer.describe(edited)
-    pricing = price_item(details, settings, comps_source, read_cost(folder))
-    listings = build_listings(sku, details, pricing["price"])
+    pricing = price_item(details, settings, comps_source, read_cost(folder), read_free_shipping(folder))
+    listings = build_listings(sku, details, pricing)
 
     if pricing["low_margin"]:
         details["review_reasons"].append(
@@ -78,10 +83,14 @@ def process_item(folder: Path, settings: Settings, describer, comps_source=None,
 
 
 def _copy_paste(listings: dict, pricing: dict) -> str:
-    parts = [f"PRICE: ${pricing['price']:.0f}   (market ~${pricing['market_price']:.0f} from {pricing['basis']})",
-             f"LOWEST OFFER TO ACCEPT: ${pricing['floor']:.0f}   (est. profit at list price: ${pricing['est_profit']:.2f})", ""]
+    parts = [f"MARKET: ~${pricing['market_price']:.0f} ({pricing['basis']})",
+             f"COST: ${pricing['cost']:.2f}   EST. WEIGHT: {pricing['weight_oz']:.0f} oz   LABEL: ~${pricing['ship_cost']:.2f}", ""]
     for platform, l in listings.items():
-        parts += [f"===== {platform.upper()} =====", f"Title: {l['title']}" if l["title"] else "", l["description"], ""]
+        pl = pricing["platforms"][platform]
+        parts += [f"===== {platform.upper()} =====",
+                  f"PRICE: ${pl['price']:.0f}   LOWEST OFFER TO ACCEPT: ${pl['floor']:.0f}   "
+                  f"SHIPPING: {pl['shipping']}   EST. PROFIT: ${pl['est_profit']:.2f}",
+                  f"Title: {l['title']}" if l["title"] else "", l["description"], ""]
     return "\n".join(parts)
 
 
@@ -96,6 +105,8 @@ def _append_csv(path: Path, r: dict, item_dir: Path) -> None:
         w.writerow({"sku": r["sku"], "status": r["status"], "listed_date": datetime.now().date().isoformat(),
                     "title": r["listings"]["ebay"]["title"], "price": p["price"], "floor": p["floor"],
                     "market_price": p["market_price"], "cost": p["cost"], "est_profit": p["est_profit"],
+                    "weight_oz": p["weight_oz"], "ship_cost": p["ship_cost"], "free_shipping": p["free_shipping"],
+                    "platform_prices": "; ".join(f"{k} ${v['price']:.0f}" for k, v in p["platforms"].items()),
                     "price_basis": p["basis"], "brand": d["brand"],
                     "size": d["size"], "color": d["color"], "condition": d["condition"], "category": d["category"],
                     "photos_folder": str(item_dir / "photos"), "ebay_listing_id": eb.get("listing_id", ""),

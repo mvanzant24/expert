@@ -26,7 +26,10 @@ def fit(text: str, limit: int) -> str:
     return cut or text[:limit]
 
 
-def body(details: dict, hashtags: bool) -> str:
+SHIPPING_TEXT = {"seller": "Free shipping!", "local": "Local pickup.", "buyer": ""}
+
+
+def body(details: dict, hashtags: bool, shipping: str = "buyer") -> str:
     lines = [details["description"].strip(), ""]
     for label, key in [("Brand", "brand"), ("Size", "size"), ("Color", "color"), ("Material", "material")]:
         if details.get(key) and details[key].lower() != "unknown":
@@ -34,20 +37,28 @@ def body(details: dict, hashtags: bool) -> str:
     lines.append(f"Condition: {CONDITION_LABELS[details['condition']]}")
     if details.get("flaws"):
         lines.append("Flaws: " + "; ".join(details["flaws"]))
+    if SHIPPING_TEXT.get(shipping):
+        lines.append(SHIPPING_TEXT[shipping])
     if hashtags:
         tags = ["#" + k.replace(" ", "").lower() for k in details.get("keywords", [])[:5]]
         lines += ["", " ".join(tags)]
     return "\n".join(lines).strip()
 
 
-def build_listings(sku: str, details: dict, price: float) -> dict:
+def build_listings(sku: str, details: dict, pricing) -> dict:
+    """`pricing` is the price_item() result (per-platform prices) or a single price for all platforms."""
     out = {}
     for name, rules in PLATFORMS.items():
+        plat = pricing["platforms"].get(name, {}) if isinstance(pricing, dict) else {}
+        price = plat.get("price", pricing if not isinstance(pricing, dict) else pricing["price"])
+        shipping = plat.get("shipping", "buyer")
         out[name] = {
             "sku": sku,
             "title": fit(details["title"], rules["title_max"]) if rules["title_max"] else "",
-            "description": body(details, rules["hashtags"]),
+            "description": body(details, rules["hashtags"], shipping),
             "price": price,
+            "floor": plat.get("floor"),
+            "shipping": shipping,
             "brand": details["brand"],
             "size": details["size"],
             "color": details["color"],

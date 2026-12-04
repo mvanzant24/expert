@@ -1,14 +1,19 @@
 """Pricing strategy: fair price, move inventory fast, always keep a small profit.
 
-1. Market price  = typical Poshmark listed price (Claude searches poshmark.com),
-                   else median of active eBay listings, else Claude's estimate.
-2. List price    = market price minus the undercut (default 10%).
-3. Profit floor  = lowest price that still clears fees + item cost + supplies + minimum profit.
-4. Final price   = the higher of 2 and 3. Offers at or above the floor are fine to accept.
-5. Markdowns     = unsold items drop on a schedule, never below the floor.
+1. Market price = typical Poshmark listed price (buyer pays shipping there),
+                  else median of active eBay listings, else Claude's estimate.
+2. Per platform:
+   - target = market price minus the undercut (default 10%);
+     if YOU pay shipping on that platform, the label cost is added (price includes shipping).
+   - floor  = lowest price that still clears that platform's fees + item cost + supplies
+              (+ label if you pay it) + minimum profit.
+   - price  = the higher of the two. Accept offers at or above the floor.
+3. Markdowns: unsold items drop on a schedule, never below the floor.
+
+Shipping modes: "buyer" (buyer pays the label), "seller" (free shipping, you pay),
+"local" (pickup, no shipping or supplies).
 """
 import base64
-import math
 import statistics
 
 import requests
@@ -37,23 +42,42 @@ def trim_outliers(values: list[float]) -> list[float]:
     return [v for v in values if q1 - 1.5 * iqr <= v <= q3 + 1.5 * iqr]
 
 
-def fee(price: float, s) -> float:
-    return s.fee_flat if price < s.fee_flat_below else price * s.fee_rate
+def shipping_cost(weight_oz: float, settings) -> float:
+    for max_oz, cost in settings.fees["shipping_rates"]:
+        if weight_oz <= max_oz:
+            return float(cost)
+    return float(settings.fees["shipping_rates"][-1][1])
 
 
+def platform_fee(price: float, buyer_shipping: float, p: dict) -> float:
+    if p["flat_below"] and price < p["flat_below"]:
+        return p["flat_fee"]
+    base = price + (buyer_shipping if p["fee_on_shipping"] else 0)
+    return base * p["rate"] + (p["fixed"] if price > 0 else 0)
+
+
+def platform_profit(price: float, cost: float, ship: float, mode: str, p: dict, s) -> float:
+    if mode == "local":
+        return price - platform_fee(price, 0, p) - cost
+    buyer_ship = ship if mode == "buyer" else 0
+    you_pay = ship if mode == "seller" else 0
+    return price - platform_fee(price, buyer_ship, p) - cost - s.supplies_cost - you_pay
+
+
+def platform_floor(cost: float, ship: float, mode: str, p: dict, s) -> float:
+    price = int(s.min_price)
+    while platform_profit(price, cost, ship, mode, p, s) < s.min_profit and price < 100000:
+        price += 1
+    return float(price)
+
+
+# Backwards-compatible helpers (Poshmark, buyer-paid shipping)
 def profit(price: float, cost: float, s) -> float:
-    return price - fee(price, s) - cost - s.supplies_cost
+    return platform_profit(price, cost, 0, "buyer", s.fees["platforms"]["poshmark"], s)
 
 
 def profit_floor(cost: float, s) -> float:
-    """Lowest whole-dollar price that still earns min_profit after fees, cost and supplies."""
-    need = cost + s.supplies_cost + s.min_profit
-    low = need + s.fee_flat
-    if low < s.fee_flat_below:
-        floor = low
-    else:
-        floor = max(s.fee_flat_below, need / (1 - s.fee_rate))
-    return float(max(s.min_price, math.ceil(floor - 1e-9)))
+    return platform_floor(cost, 0, "buyer", s.fees["platforms"]["poshmark"], s)
 
 
 def market_price(details: dict, comps: list[float]) -> tuple[float, str]:
@@ -66,7 +90,8 @@ def market_price(details: dict, comps: list[float]) -> tuple[float, str]:
     return (details["estimated_price_low"] + details["estimated_price_high"]) / 2, "AI estimate (few comps found)"
 
 
-def price_item(details: dict, settings, comps_source=None, cost: float | None = None) -> dict:
+def price_item(details: dict, settings, comps_source=None, cost: float | None = None,
+               free_shipping: bool = False) -> dict:
     s = settings
     cost = s.default_item_cost if cost is None else cost
     comps: list[float] = []
@@ -77,19 +102,30 @@ def price_item(details: dict, settings, comps_source=None, cost: float | None = 
         except Exception as e:  # noqa: BLE001
             note = f" (eBay lookup failed: {e})"
     market, basis = market_price(details, comps)
-    target = round(market * (1 - s.undercut))
-    floor = profit_floor(cost, s)
-    price = float(max(target, floor))
+    weight = float(details.get("estimated_weight_oz") or 16)
+    ship = shipping_cost(weight, s)
+    base_target = round(market * (1 - s.undercut))
+
+    platforms = {}
+    for name, p in s.fees["platforms"].items():
+        mode = p["shipping"]
+        if free_shipping and mode == "buyer":
+            mode = "seller"
+        target = base_target + (round(ship) if mode == "seller" else 0)
+        floor = platform_floor(cost, ship, mode, p, s)
+        price = float(max(target, floor))
+        platforms[name] = {
+            "price": price, "floor": floor, "shipping": mode,
+            "est_profit": round(platform_profit(price, cost, ship, mode, p, s), 2),
+            "low_margin": floor > target,
+        }
+
+    main = platforms["poshmark"]
     return {
-        "price": price,
-        "market_price": round(market, 2),
-        "basis": basis + note,
-        "undercut_pct": round(100 * (1 - price / market), 1) if market else None,
-        "floor": floor,                       # accept offers at or above this
-        "cost": cost,
-        "est_profit": round(profit(price, cost, s), 2),
-        "low_margin": floor > target,         # couldn't hit the undercut without losing money
-        "comps_count": len(comps),
+        "market_price": round(market, 2), "basis": basis + note, "cost": cost,
+        "weight_oz": weight, "ship_cost": ship, "free_shipping": free_shipping,
+        "price": main["price"], "floor": main["floor"], "est_profit": main["est_profit"],
+        "low_margin": main["low_margin"], "comps_count": len(comps), "platforms": platforms,
     }
 
 

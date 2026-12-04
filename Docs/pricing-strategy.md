@@ -14,6 +14,25 @@ List at **$54**. Floor $11. Profit at $54 ≈ $54 − $10.80 fee − $5 − $0.7
 
 **When the math doesn't work:** if the floor is above the 10%-under price (cheap item, high cost), it lists at the floor and is flagged **needs_review**, with a suggestion to bundle it, send it to ThredUp, or donate it.
 
+## Shipping: included or not
+Each platform gets its own price, because fees and shipping differ:
+
+| Platform | Default shipping | Seller fee (verify) |
+|---|---|---|
+| Poshmark | Buyer pays | $2.95 under $15, 20% at $15+ |
+| eBay | Buyer pays | ~13.6% + $0.40, **including shipping** |
+| Mercari | Buyer pays | 10%, including shipping |
+| Depop | Buyer pays | ~3.3% + $0.45 processing |
+| Vinted | Buyer pays | None (buyer pays a fee) |
+| Facebook | Local pickup | None for local |
+
+- **Buyer pays shipping (default):** price = 10% under Poshmark. The floor covers that platform's fee, which on some platforms is charged on shipping too.
+- **Free shipping:** put **`free ship`** in the folder name (e.g. `blue sweater $4 free ship`). The label cost is added to the price and to the floor, so you still keep your $3+.
+- **Label cost:** Claude estimates the packed weight from the photos, and a weight table converts it to a label price.
+- **Change defaults:** edit `reseller/fees.json`. For example, set a platform's `"shipping"` to `"seller"` to always offer free shipping there, or update a fee when it changes.
+
+Every item's `copy-paste.txt` shows each platform's price, lowest offer to accept, shipping mode and estimated profit.
+
 ## Tell it what you paid
 Put the cost in the photo folder name: `blue sweater $4`. Or add a `cost.txt` file containing `4`. If you skip it, it assumes `DEFAULT_ITEM_COST` (set this to your average sourcing cost).
 
@@ -38,7 +57,7 @@ None of these ever go below the floor.
 | `DEFAULT_ITEM_COST` | 0 | Set to your average cost per item |
 | `MARKDOWN_STEPS` | 14:0.10,30:0.20,45:0.30 | Shorter days = faster clearing |
 | `CLEARANCE_DAYS` | 60 | When to give up and clear it |
-| `FEE_RATE` / `FEE_FLAT` | 0.20 / 2.95 | Only if Poshmark's fees change |
+| `reseller/fees.json` | see table above | When fees or label rates change |
 
 ## How to fine-tune (the important part)
 Change **one** setting every 2–4 weeks and measure. Ask the data-analyst agent to track:
@@ -54,5 +73,6 @@ Change **one** setting every 2–4 weeks and measure. Ask the data-analyst agent
 
 ## Caveats
 - **Poshmark prices are asking prices, not sold prices.** Many Poshmark items sell 10–30% under list through offers. Your list price is already lower, so offers will come in near your floor. That's fine for a volume model, but watch it.
-- **Poshmark's fee is used for every platform.** It's the highest of the common ones (20% at $15+, $2.95 under). eBay and Mercari profits will usually be a bit higher. Fees checked December 2026; they change.
+- **Fees and label rates are estimates from third-party guides (Dec 2026).** Check them against each platform's fee page and your real label costs, then update `fees.json`.
+- **Weight is estimated from photos.** Heavy or bulky items can be off; weigh anything over 2 lb.
 - **Poshmark comps come from Claude's web search.** It may be unavailable on some accounts, in which case the code falls back to eBay and then Claude's own estimate. Spot-check the first 20 items.

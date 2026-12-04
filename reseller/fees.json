@@ -1,0 +1,13 @@
+{
+  "_note": "Fee and shipping assumptions. VERIFY against each platform's official fee page; checked from third-party guides Dec 2026.",
+  "platforms": {
+    "poshmark": {"rate": 0.20, "fixed": 0, "flat_fee": 2.95, "flat_below": 15, "fee_on_shipping": false, "shipping": "buyer"},
+    "ebay":     {"rate": 0.136, "fixed": 0.40, "flat_fee": 0, "flat_below": 0, "fee_on_shipping": true, "shipping": "buyer"},
+    "mercari":  {"rate": 0.10, "fixed": 0, "flat_fee": 0, "flat_below": 0, "fee_on_shipping": true, "shipping": "buyer"},
+    "depop":    {"rate": 0.033, "fixed": 0.45, "flat_fee": 0, "flat_below": 0, "fee_on_shipping": true, "shipping": "buyer"},
+    "vinted":   {"rate": 0, "fixed": 0, "flat_fee": 0, "flat_below": 0, "fee_on_shipping": false, "shipping": "buyer"},
+    "facebook": {"rate": 0, "fixed": 0, "flat_fee": 0, "flat_below": 0, "fee_on_shipping": false, "shipping": "local"}
+  },
+  "_shipping_note": "Estimated label cost by packed weight in ounces (upper bound -> dollars). VERIFY with your carrier/Pirate Ship rates.",
+  "shipping_rates": [[4, 4.75], [8, 5.50], [16, 7.00], [32, 9.50], [48, 11.50], [80, 14.50], [160, 20.00], [320, 32.00]]
+}

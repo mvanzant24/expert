@@ -1,5 +1,8 @@
 """Settings, read from environment variables (see .env.example)."""
+import json
 import os
+from functools import cached_property
+from pathlib import Path
 from dataclasses import dataclass, field
 
 
@@ -16,10 +19,8 @@ class Settings:
     min_profit: float = float(_env("MIN_PROFIT", "3"))
     default_item_cost: float = float(_env("DEFAULT_ITEM_COST", "0"))  # if you didn't enter what you paid
     supplies_cost: float = float(_env("SUPPLIES_COST", "0.75"))        # mailer, tape, label
-    # Fees: the highest platform's (Poshmark). Verify; they change.
-    fee_rate: float = float(_env("FEE_RATE", "0.20"))
-    fee_flat: float = float(_env("FEE_FLAT", "2.95"))
-    fee_flat_below: float = float(_env("FEE_FLAT_BELOW", "15"))
+    # Per-platform fees, who pays shipping, and label costs by weight: reseller/fees.json
+    fees_file: str = _env("FEES_FILE", str(Path(__file__).with_name("fees.json")))
     min_price: float = float(_env("MIN_PRICE", "8"))
     # Markdowns for items that haven't sold: "days:percent off the original price"
     markdown_steps: str = _env("MARKDOWN_STEPS", "14:0.10,30:0.20,45:0.30")
@@ -44,6 +45,10 @@ class Settings:
     # Photo editing
     remove_background: bool = _env("REMOVE_BACKGROUND", "true").lower() == "true"
     photo_size: int = int(_env("PHOTO_SIZE", "1600"))
+
+    @cached_property
+    def fees(self) -> dict:
+        return json.loads(Path(self.fees_file).read_text())
 
     @property
     def markdowns(self) -> list[tuple[int, float]]:
