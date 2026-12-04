@@ -56,7 +56,7 @@ test("expert mode streams text and sends cached shared knowledge with fallbacks"
   assert.equal(evs.filter((e) => e.t === "text").map((e) => e.v).join(""), "Hello");
   assert.equal(evs.at(-1).t, "done");
   const p = calls[0];
-  assert.equal(p.model, "claude-opus-5-5");
+  assert.equal(p.model, "claude-sonnet-5-5");
   assert.equal(p.fallbacks, "default");
   assert.deepEqual(p.system[0].cache_control, { type: "ephemeral" });
   assert.match(p.system[0].text, /pricing-strategy\.md/);

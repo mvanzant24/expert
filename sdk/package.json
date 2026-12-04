@@ -1,0 +1,7 @@
+{
+  "name": "ask-margot",
+  "private": true,
+  "type": "module",
+  "scripts": { "check": "node ask-margot.mjs --check" },
+  "dependencies": { "@anthropic-ai/claude-agent-sdk": "^0.3.336" }
+}

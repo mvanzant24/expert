@@ -15,6 +15,8 @@ These agents live in `.claude/agents/`. Claude Code loads them automatically whe
 | `tax-finance-advisor` | Bookkeeping, taxes, budgets (not a CPA) | Docs + scripts |
 | `data-analyst` | Sales and profit analysis, recommendations | Docs + scripts |
 | `listing-automation-operator` | Runs the photo-to-listing pipeline, handles review and eBay errors | Yes |
+| `orchestrator` | Céleste: routes any question to the right experts and returns one combined answer | No (delegates) |
+| `agent-builder` | Ada (meta agent): creates new agents and skills and improves existing ones | Yes |
 
 ## Suggested first tasks
 1. **reseller-domain-expert:** "Build a current fee and rules comparison for every platform I plan to use."
