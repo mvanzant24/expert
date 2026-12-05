@@ -108,15 +108,23 @@ def process_item(folder: Path, settings: Settings, describer, comps_source=None,
 
 
 def _copy_paste(listings: dict, pricing: dict) -> str:
-    parts = [f"MARKET: ~${pricing['market_price']:.0f} ({pricing['basis']})",
-             f"COST: ${pricing['cost']:.2f}   EST. WEIGHT: {pricing['weight_oz']:.0f} oz   LABEL: ~${pricing['ship_cost']:.2f}", ""]
-    for platform, l in listings.items():
+    """Paste-ready text first; private numbers (cost, floor, profit) in a separate block at the end."""
+    order = sorted(listings, key=lambda k: k != "poshmark")  # Poshmark first
+    parts = []
+    for platform in order:
+        l, pl = listings[platform], pricing["platforms"][platform]
+        parts += [f"===== {platform.upper()} =====", f"PRICE: ${pl['price']:.0f}"]
+        if l["title"]:
+            parts += ["TITLE:", l["title"]]
+        parts += ["DESCRIPTION:", l["description"], ""]
+    parts += ["#" * 44, "PRIVATE - DO NOT PASTE INTO A LISTING", "#" * 44,
+              f"Market: ~${pricing['market_price']:.0f} ({pricing['basis']})",
+              f"Cost: ${pricing['cost']:.2f}   Est. weight: {pricing['weight_oz']:.0f} oz   Label: ~${pricing['ship_cost']:.2f}"]
+    for platform in order:
         pl = pricing["platforms"][platform]
-        parts += [f"===== {platform.upper()} =====",
-                  f"PRICE: ${pl['price']:.0f}   LOWEST OFFER TO ACCEPT: ${pl['floor']:.0f}   "
-                  f"SHIPPING: {pl['shipping']} (you pay ${pl['you_pay_shipping']:.2f})   EST. PROFIT: ${pl['est_profit']:.2f}",
-                  f"Title: {l['title']}" if l["title"] else "", l["description"], ""]
-    return "\n".join(parts)
+        parts.append(f"{platform}: lowest offer to accept ${pl['floor']:.0f}   shipping {pl['shipping']} "
+                     f"(you pay ${pl['you_pay_shipping']:.2f})   est. profit ${pl['est_profit']:.2f}")
+    return "\n".join(parts) + "\n"
 
 
 def _read_rows(path: Path) -> list[dict]:

@@ -128,7 +128,9 @@ def test_process_item_end_to_end(tmp_path):
     assert json.loads((item / "listing.json").read_text())["listings"]["mercari"]["price"] == 54
     rows = list(csv.DictReader((out / "inventory.csv").open()))
     assert rows[0]["sku"] == r["sku"]
-    assert "LOWEST OFFER TO ACCEPT" in (item / "copy-paste.txt").read_text()
+    cp = (item / "copy-paste.txt").read_text()
+    paste, private = cp.split("PRIVATE - DO NOT PASTE")
+    assert "lowest offer to accept" in private and "Cost:" not in paste and "profit" not in paste.lower()
     from datetime import date, timedelta
     md = markdowns(s, out, today=date.today() + timedelta(days=31))
     row = next(csv.DictReader(md.open()))

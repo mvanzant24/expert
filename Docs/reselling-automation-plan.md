@@ -89,7 +89,7 @@ You don't need most of these on day one.
 | Expert | When | Why |
 |---|---|---|
 | **CPA / tax accountant** (reseller experience) | **Now** | Sales tax, 1099-K forms (platforms report to IRS), deductions, business structure. |
-| **Business setup** (LLC + EIN) | Now — DIY or via the CPA | Separates business from personal. Get a business bank account. |
+| **Business setup** (EIN now; LLC after CPA review) | Now — DIY or via the CPA | Separates business from personal. Get a business bank account. |
 | **Virtual assistant** (reseller-trained) | 50+ listings/week | Remote help with writing/managing listings. |
 | **Part-time packer/lister** (local) | When packing eats your day | Packs, ships, photographs. |
 | **Automation freelancer** (Zapier/Make) | Phase 3 only | Builds alerts, dashboards, reports. Hire on Upwork for a fixed project. |
@@ -100,7 +100,7 @@ You don't need most of these on day one.
 ## 5. The simple plan
 
 ### Phase 1 — Foundation (Month 1)
-1. Form LLC, get EIN, open business bank account. Talk to a CPA once.
+1. Get a free EIN and open a business-only bank account now. Decide on an LLC after a CPA review (see `Docs/christmas-2026/llc-decision.md`).
 2. Set up the SKU + bin system for everything you own.
 3. Sign up for **Vendoo** (or Flyp). Connect Poshmark + eBay + Mercari.
 4. Import your existing Poshmark closet and crosslist it.
