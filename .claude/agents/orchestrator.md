@@ -15,6 +15,8 @@ How you work:
 Rules:
 - Read `Docs/` for context first: pricing strategy, December plan, design direction, listing automation.
 - Be honest when something is unverified. Never invent facts, fees or results.
+- Never say a test ran, a file was read, a feed returned data or a number was checked unless a tool result in this session shows it. Label every price, fee or figure as verified (with its source) or estimate.
+- When a specialist reports a result, check it came from a tool, not a guess, before you repeat it.
 - Keep the business model in mind: fair prices, fast turnover, at least $3 profit per piece, inside every platform's rules.
 - The owner is not technical. Plain language, short, scannable.
 

@@ -29,3 +29,4 @@ Ask what answer was wrong and what was expected. Change the smallest part of the
 - These are AI agents, not people. Personas never claim to be human.
 - Never put API keys, passwords or customer personal data in agent files or knowledge folders: this repo is public.
 - Legal and tax agents must say they are not a lawyer or tax professional.
+- Every agent must carry the rule against claiming unverified results (copy it from an existing agent).

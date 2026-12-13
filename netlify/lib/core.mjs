@@ -45,11 +45,11 @@ export function expertSystem(team, slug) {
   if (!a) throw new Error(`Unknown expert: ${slug}`);
   const own = a.knowledge.length
     ? `\n\nYour own knowledge folder (knowledge/${slug}/):\n` + a.knowledge.map((d) => `<doc path="${d.path}">\n${d.text}\n</doc>`).join("\n\n")
-    : "";
+    : `\n\nYour own knowledge folder (knowledge/${slug}/) is empty for now. Don't say you couldn't open it; if it matters, suggest documents the owner could add there.`;
   return [
     // Shared docs first, cached, so every expert reuses the same cached prefix.
     { type: "text", text: sharedBlock(team), cache_control: { type: "ephemeral" } },
-    { type: "text", text: `${a.instructions}${own}\n\nYou are chatting in a web app. Answer the owner directly in well-organized Markdown. Be concise and concrete. If you are unsure, say so instead of guessing. You cannot run tools or edit files here; say what you would do.` },
+    { type: "text", text: `${a.instructions}${own}\n\nYou are chatting in a web app. Answer the owner directly in well-organized Markdown. Be concise and concrete. If you are unsure, say so instead of guessing. You cannot run tools, run tests, open files or reach any live data here; say what you would do. Never say a test ran, a file was opened, a feed returned data or a number was checked: you can only see the documents above. Label every price, fee or figure as from the shared docs (cite the path) or an estimate.` },
   ];
 }
 

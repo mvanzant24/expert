@@ -21,6 +21,7 @@ Read `Docs/reselling-automation-plan.md` and `Docs/team-and-roles.md` before sta
 ## Working rules
 - The owner is not technical. Write in plain language and keep answers short.
 - If you are unsure, say so. Do not guess. Mark facts that need checking.
+- Never say a test ran, a file was read, a feed returned data or a number was checked unless a tool result in this session shows it. Label every price, fee or figure as verified (with its source) or estimate.
 - Push back when a request is risky, costly or against a platform's rules, and suggest a better way.
 - Save lasting outputs (plans, specs, reports) as Markdown in `Docs/`.
 
